@@ -4,16 +4,16 @@
     <title>notes.spacebase.org</title>
     <link>https://notes.spacebase.org/</link>
     <description>Recent content on notes.spacebase.org</description>
-    <generator>Hugo -- 0.164.0</generator>
+    <generator>Hugo -- 0.172.0</generator>
     <language>en-us</language>
-    <lastBuildDate>Mon, 27 Jul 2026 00:00:00 +0000</lastBuildDate>
+    <lastBuildDate>Wed, 09 Dec 2026 00:00:00 +0000</lastBuildDate>
     <atom:link href="https://notes.spacebase.org/index.xml" rel="self" type="application/rss+xml" />
     <item>
-      <title>Software Is Splitting</title>
-      <link>https://notes.spacebase.org/posts/software-is-splitting-into-a-reliable-core-and-a-custom-edge/</link>
-      <pubDate>Mon, 27 Jul 2026 00:00:00 +0000</pubDate>
-      <guid>https://notes.spacebase.org/posts/software-is-splitting-into-a-reliable-core-and-a-custom-edge/</guid>
-      <description>As agents make customization cheap, software products may become smaller: a reliable core supplied by a vendor, surrounded by company-specific software built by the customer.</description>
+      <title>Verification-Oriented Systems Engineering with Coding Agents</title>
+      <link>https://notes.spacebase.org/posts/verification-oriented-systems-engineering-with-coding-agents/</link>
+      <pubDate>Wed, 09 Dec 2026 00:00:00 +0000</pubDate>
+      <guid>https://notes.spacebase.org/posts/verification-oriented-systems-engineering-with-coding-agents/</guid>
+      <description>Applying TLA&#43; model checking, deterministic fault simulation, and a Dafny-verified sans-IO core to an existing TypeScript runtime (Pi Durable) — and where proofs still fall short.</description>
     </item>
     <item>
       <title>AI Coding Agent Anxiety Is Mostly a Perspective Problem</title>
@@ -28,13 +28,6 @@
       <pubDate>Wed, 15 Apr 2026 00:00:00 +0000</pubDate>
       <guid>https://notes.spacebase.org/posts/building-our-own-software-dark-factory/</guid>
       <description>Our experience building a software dark factory to automate the development of an existing application.</description>
-    </item>
-    <item>
-      <title>How to Build Software in the Age Where AI Writes Most of It</title>
-      <link>https://notes.spacebase.org/posts/how-to-build-software-in-the-age-where-ai-writes-most-of-it/</link>
-      <pubDate>Fri, 09 Jan 2026 00:00:00 +0000</pubDate>
-      <guid>https://notes.spacebase.org/posts/how-to-build-software-in-the-age-where-ai-writes-most-of-it/</guid>
-      <description>The durable parts of software organizations are not disappearing. The winning move is faster feedback loops, clearer roles, and infrastructure AI systems can actually use.</description>
     </item>
     <item>
       <title>How We&#39;re Using AI to Build Software (And Everything Else)</title>
