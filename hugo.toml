@@ -1,25 +1,31 @@
 baseURL = "https://notes.spacebase.org"
 languageCode = "en-us"
-title = "notes.spacebase.org"
+title = "Miguel Branco's Notes"
 theme = "PaperMod"
 
 [params]
   author = "Miguel Branco"
+  authorBio = "Systems engineer and co-founder of RAW Labs in Geneva. Previously database systems at EPFL and distributed data management at CERN."
+  authorAvatar = "https://github.com/miguelbranco80.png?size=160"
   showReadingTime = true
   showBreadCrumbs = false
-  defaultTheme = "auto"  # can be "light", "dark", or "auto"
+  ShowPostNavLinks = true
+  ShowCodeCopyButtons = true
+  ShowToc = true
+  TocOpen = false
+  defaultTheme = "auto"
+  mainSections = ["posts"]
   socialIcons = [
     { name = "github", url = "https://github.com/miguelbranco80" },
     { name = "x", url = "https://x.com/miguelbranco80" },
-    { name = "linkedin", url = "https://linkedin.com/in/miguelbranco80" }
+    { name = "linkedin", url = "https://linkedin.com/in/miguelbranco80" },
+    { name = "rss", url = "/index.xml" }
   ]
 
 [params.homeInfoParams]
-  Title = "notes.spacebase.org"
+  Title = "Notes on systems, data, and AI"
   Content = """
-  A quiet place for my notes and thoughts.
-
-  Built by [Miguel Branco](https://spacebase.org)
+  A quiet notebook by [Miguel Branco](/about/) — systems engineer and co-founder of [RAW Labs](https://www.raw-labs.com) in Geneva, previously EPFL and CERN.
   """
 
 [menu]
@@ -28,6 +34,26 @@ theme = "PaperMod"
     name = "Posts"
     url = "/posts/"
     weight = 1
+  [[menu.main]]
+    identifier = "about"
+    name = "About"
+    url = "/about/"
+    weight = 2
+  [[menu.main]]
+    identifier = "github"
+    name = "GitHub"
+    url = "https://github.com/miguelbranco80"
+    weight = 3
+  [[menu.main]]
+    identifier = "x"
+    name = "X"
+    url = "https://x.com/miguelbranco80"
+    weight = 4
+  [[menu.main]]
+    identifier = "rss"
+    name = "RSS"
+    url = "/index.xml"
+    weight = 5
 
 [markup]
   defaultMarkdownHandler = "goldmark"
