@@ -5,12 +5,12 @@
 <meta http-equiv="X-UA-Compatible" content="IE=edge">
 <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
 <meta name="robots" content="index, follow">
-<title>Building Our Own Software Dark Factory | notes.spacebase.org</title>
+<title>Building Our Own Software Dark Factory | Miguel Branco&#39;s Notes</title>
 <meta name="keywords" content="">
 <meta name="description" content="Our experience building a software dark factory to automate the development of an existing application.">
 <meta name="author" content="Miguel Branco">
 <link rel="canonical" href="https://notes.spacebase.org/posts/building-our-own-software-dark-factory/">
-<link crossorigin="anonymous" href="/assets/css/stylesheet.9cbc06aed42cbd8a4320e192e0b6e9d8ec707d25b97e2dc12ba59ad51e79486f.css" integrity="sha256-nLwGrtQsvYpDIOGS4Lbp2OxwfSW5fi3BK6Wa1R55SG8=" rel="preload stylesheet" as="style">
+<link crossorigin="anonymous" href="/assets/css/stylesheet.f6b0921705e42f401b275c22f99c5b672307e08a0c41281ee0189a19c4148685.css" integrity="sha256-9rCSFwXkL0AbJ1wi&#43;ZxbZyMH4IoMQSge4BiaGcQUhoU=" rel="preload stylesheet" as="style">
 <link rel="icon" href="https://notes.spacebase.org/favicon.ico">
 <link rel="icon" type="image/png" sizes="16x16" href="https://notes.spacebase.org/favicon-16x16.png">
 <link rel="icon" type="image/png" sizes="32x32" href="https://notes.spacebase.org/favicon-32x32.png">
@@ -57,7 +57,7 @@
     </style>
 </noscript><script defer src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "ba0363cc644f41eda2ace0d78e742f89"}'></script>
 <meta property="og:url" content="https://notes.spacebase.org/posts/building-our-own-software-dark-factory/">
-  <meta property="og:site_name" content="notes.spacebase.org">
+  <meta property="og:site_name" content="Miguel Branco&#39;s Notes">
   <meta property="og:title" content="Building Our Own Software Dark Factory">
   <meta property="og:description" content="Our experience building a software dark factory to automate the development of an existing application.">
   <meta property="og:locale" content="en-us">
@@ -115,7 +115,7 @@
   },
   "publisher": {
     "@type": "Organization",
-    "name": "notes.spacebase.org",
+    "name": "Miguel Branco's Notes",
     "logo": {
       "@type": "ImageObject",
       "url": "https://notes.spacebase.org/favicon.ico"
@@ -130,25 +130,63 @@
     if (localStorage.getItem("pref-theme") === "dark") {
         document.body.classList.add('dark');
     } else if (localStorage.getItem("pref-theme") === "light") {
-        document.body.classList.remove('dark')
+        document.body.classList.remove('dark');
     } else if (window.matchMedia('(prefers-color-scheme: dark)').matches) {
         document.body.classList.add('dark');
     }
-
 </script>
+
+<div class="site-banner" aria-hidden="true">
+    <img src="/images/header-banner.jpg" alt="" width="1344" height="438">
+</div>
 
 <header class="header">
     <nav class="nav">
         <div class="logo">
-            <a href="https://notes.spacebase.org/" accesskey="h" title="notes.spacebase.org (Alt + H)">notes.spacebase.org</a>
-            <div class="logo-switches">
-                <button id="theme-toggle" accesskey="t" title="(Alt + T)" aria-label="Toggle theme">
-                    <svg id="moon" xmlns="http://www.w3.org/2000/svg" width="24" height="18" viewBox="0 0 24 24"
+            <a class="brand-link" href="https://notes.spacebase.org/" accesskey="h" title="Miguel Branco&#39;s Notes (Alt + H)">
+                <img class="brand-avatar" src="https://github.com/miguelbranco80.png?size=160" alt="" width="28" height="28">
+                <span class="brand-text"><span class="brand-name">Miguel Branco</span><span class="brand-suffix">’s Notes</span></span>
+            </a>
+        </div>
+        <ul id="menu">
+            <li>
+                <a href="https://notes.spacebase.org/posts/"
+                   title="Posts">
+                    <span>Posts</span>
+                </a>
+            </li>
+            <li>
+                <a href="https://notes.spacebase.org/about/"
+                   title="About">
+                    <span>About</span>
+                </a>
+            </li>
+            <li>
+                <a href="https://github.com/miguelbranco80" rel="noopener noreferrer"
+                   title="GitHub">
+                    <span>GitHub</span>
+                </a>
+            </li>
+            <li>
+                <a href="https://x.com/miguelbranco80" rel="noopener noreferrer"
+                   title="X">
+                    <span>X</span>
+                </a>
+            </li>
+            <li>
+                <a href="https://notes.spacebase.org/index.xml"
+                   title="RSS">
+                    <span>RSS</span>
+                </a>
+            </li>
+            <li class="menu-theme-item">
+                <button id="theme-toggle" accesskey="t" title="Toggle theme (Alt + T)" aria-label="Toggle theme">
+                    <svg id="moon" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24"
                         fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
                         stroke-linejoin="round">
                         <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
                     </svg>
-                    <svg id="sun" xmlns="http://www.w3.org/2000/svg" width="24" height="18" viewBox="0 0 24 24"
+                    <svg id="sun" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24"
                         fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
                         stroke-linejoin="round">
                         <circle cx="12" cy="12" r="5"></circle>
@@ -162,13 +200,6 @@
                         <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
                     </svg>
                 </button>
-            </div>
-        </div>
-        <ul id="menu">
-            <li>
-                <a href="https://notes.spacebase.org/posts/" title="Posts">
-                    <span>Posts</span>
-                </a>
             </li>
         </ul>
     </nav>
@@ -184,10 +215,42 @@
     <div class="post-description">
       Our experience building a software dark factory to automate the development of an existing application.
     </div>
-    <div class="post-meta"><span title='2026-04-15 00:00:00 +0000 UTC'>April 15, 2026</span>&nbsp;·&nbsp;15 min&nbsp;·&nbsp;Miguel Branco
+    <div class="post-meta"><span title='2026-04-15 00:00:00 +0000 UTC'>April 15, 2026</span>&nbsp;·&nbsp;15 min&nbsp;·&nbsp;<a class='meta-author-link' href='/about/'>Miguel Branco</a>
 
 </div>
-  </header> 
+  </header> <div class="toc">
+    <details >
+        <summary accesskey="c" title="(Alt + C)">
+            <span class="details">Table of Contents</span>
+        </summary>
+
+        <div class="inner"><ul>
+                <li>
+                    <a href="#1-concentrate-the-entire-set-of-architectural-and-product-documentation" aria-label="1. Concentrate the entire set of architectural and product documentation">1. Concentrate the entire set of architectural and product documentation</a></li>
+                <li>
+                    <a href="#2-architecture" aria-label="2. Architecture">2. Architecture</a></li>
+                <li>
+                    <a href="#3-guardrails" aria-label="3. Guardrails">3. Guardrails</a></li>
+                <li>
+                    <a href="#4-testing-testing" aria-label="4. Testing, testing">4. Testing, testing</a></li>
+                <li>
+                    <a href="#5-then-finally-implement-the-software-dark-factory" aria-label="5. Then, finally, implement the “Software Dark Factory”">5. Then, finally, implement the “Software Dark Factory”</a></li>
+                <li>
+                    <a href="#what-next" aria-label="What next">What next</a></li>
+                <li>
+                    <a href="#the-result" aria-label="The result?">The result?</a></li>
+                <li>
+                    <a href="#but-we-are-not-ready" aria-label="&ldquo;But we are not ready!&rdquo;">&ldquo;But we are not ready!&rdquo;</a></li>
+                <li>
+                    <a href="#oh--and-what-are-we-building" aria-label="Oh — and what are we building?">Oh — and what are we building?</a></li>
+                <li>
+                    <a href="#references" aria-label="References">References</a>
+                </li>
+            </ul>
+        </div>
+    </details>
+</div>
+
   <div class="post-content"><p>The following is a narration of our own experience implementing a software dark factory: a software system that autonomously implements software. We build the factory; the factory builds the product.</p>
 <p>This is our own experience applying the principles outlined in <a href="https://x.com/_lopopolo">Ryan Lopopolo’s</a> <a href="https://openai.com/index/harness-engineering/">OpenAI post on harness engineering</a>, which may well go down as one of the most influential software engineering posts in recent times. There is also a <a href="https://www.youtube.com/watch?v=CeOXx-XTYek">Latent Space episode</a> with <a href="https://twitter.com/swyx">@swyx</a> interviewing Ryan Lopopolo, which is well worth listening to alongside the blog. The core framing from the post is simple and powerful:</p>
 <blockquote>
@@ -273,20 +336,51 @@
   </div>
 
   <footer class="post-footer">
-    <ul class="post-tags">
-    </ul>
+    <aside class="author-card" aria-label="About the author">
+      <img class="author-card-avatar" src="https://github.com/miguelbranco80.png?size=160" alt="Miguel Branco" width="48" height="48" loading="lazy">
+      <div class="author-card-body">
+        <p class="author-card-name">Written by <a href="/about/">Miguel Branco</a></p>
+        <p class="author-card-bio">Systems engineer and co-founder of RAW Labs in Geneva. Previously database systems at EPFL and distributed data management at CERN.</p>
+        <p class="author-card-links">
+          <a href="https://github.com/miguelbranco80" rel="noopener noreferrer">GitHub</a>
+          <span>·</span>
+          <a href="https://x.com/miguelbranco80" rel="noopener noreferrer">X</a>
+          <span>·</span>
+          <a href="https://linkedin.com/in/miguelbranco80" rel="noopener noreferrer">LinkedIn</a>
+          <span>·</span>
+          <a href="/about/">About</a>
+          <span>·</span>
+          <a href="/index.xml">RSS</a>
+        </p>
+      </div>
+    </aside>
+<nav class="paginav">
+  <a class="prev" href="https://notes.spacebase.org/posts/ai-coding-agent-anxiety-is-mostly-a-perspective-problem/">
+    <span class="title">« Prev</span>
+    <br>
+    <span>AI Coding Agent Anxiety Is Mostly a Perspective Problem</span>
+  </a>
+  <a class="next" href="https://notes.spacebase.org/posts/how-were-using-ai-to-build-software/">
+    <span class="title">Next »</span>
+    <br>
+    <span>How We&#39;re Using AI to Build Software (And Everything Else)</span>
+  </a>
+</nav>
+
   </footer>
 </article>
     </main>
     
 <footer class="footer">
-        <span>&copy; 2026 <a href="https://notes.spacebase.org/">notes.spacebase.org</a></span> · 
-
-    <span>
-        Powered by
-        <a href="https://gohugo.io/" rel="noopener noreferrer" target="_blank">Hugo</a> &
-        <a href="https://github.com/adityatelange/hugo-PaperMod/" rel="noopener" target="_blank">PaperMod</a>
-    </span>
+    <span>&copy; 2026 <a href="/about/">Miguel Branco</a></span>
+    <span> · </span>
+    <a href="https://github.com/miguelbranco80" rel="noopener noreferrer">GitHub</a>
+    <span> · </span>
+    <a href="https://x.com/miguelbranco80" rel="noopener noreferrer">X</a>
+    <span> · </span>
+    <a href="https://linkedin.com/in/miguelbranco80" rel="noopener noreferrer">LinkedIn</a>
+    <span> · </span>
+    <a href="/index.xml">RSS</a>
 </footer>
 <a href="#top" aria-label="go to top" title="Go to Top (Alt + G)" class="top-link" id="top-link" accesskey="g">
     <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 12 6" fill="currentColor">
@@ -321,7 +415,6 @@
             }
         });
     });
-
 </script>
 <script>
     var mybutton = document.getElementById("top-link");
@@ -334,7 +427,6 @@
             mybutton.style.opacity = "0";
         }
     };
-
 </script>
 <script>
     document.getElementById("theme-toggle").addEventListener("click", () => {
@@ -346,7 +438,29 @@
             localStorage.setItem("pref-theme", 'dark');
         }
     })
-
+</script>
+<script>
+    document.querySelectorAll('pre > code').forEach((codeblock) => {
+        const container = codeblock.parentNode.parentNode;
+        const copybutton = document.createElement('button');
+        copybutton.classList.add('copy-code');
+        copybutton.innerHTML = 'copy';
+        function copyingDone() {
+            copybutton.innerHTML = 'copied!';
+            setTimeout(() => { copybutton.innerHTML = 'copy'; }, 2000);
+        }
+        copybutton.addEventListener('click', () => {
+            if ('clipboard' in navigator) {
+                navigator.clipboard.writeText(codeblock.textContent);
+                copyingDone();
+            }
+        });
+        if (container.classList.contains("highlight")) {
+            container.appendChild(copybutton);
+        } else {
+            codeblock.parentNode.appendChild(copybutton);
+        }
+    });
 </script>
 </body>
 

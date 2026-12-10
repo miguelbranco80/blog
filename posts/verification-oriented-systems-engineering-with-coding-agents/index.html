@@ -5,12 +5,12 @@
 <meta http-equiv="X-UA-Compatible" content="IE=edge">
 <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
 <meta name="robots" content="index, follow">
-<title>Verification-Oriented Systems Engineering with Coding Agents | notes.spacebase.org</title>
+<title>Verification-Oriented Systems Engineering with Coding Agents | Miguel Branco&#39;s Notes</title>
 <meta name="keywords" content="">
 <meta name="description" content="Applying TLA&#43; model checking, deterministic fault simulation, and a Dafny-verified sans-IO core to an existing TypeScript runtime (Pi Durable) — and where proofs still fall short.">
 <meta name="author" content="Miguel Branco">
 <link rel="canonical" href="https://notes.spacebase.org/posts/verification-oriented-systems-engineering-with-coding-agents/">
-<link crossorigin="anonymous" href="/assets/css/stylesheet.9cbc06aed42cbd8a4320e192e0b6e9d8ec707d25b97e2dc12ba59ad51e79486f.css" integrity="sha256-nLwGrtQsvYpDIOGS4Lbp2OxwfSW5fi3BK6Wa1R55SG8=" rel="preload stylesheet" as="style">
+<link crossorigin="anonymous" href="/assets/css/stylesheet.f6b0921705e42f401b275c22f99c5b672307e08a0c41281ee0189a19c4148685.css" integrity="sha256-9rCSFwXkL0AbJ1wi&#43;ZxbZyMH4IoMQSge4BiaGcQUhoU=" rel="preload stylesheet" as="style">
 <link rel="icon" href="https://notes.spacebase.org/favicon.ico">
 <link rel="icon" type="image/png" sizes="16x16" href="https://notes.spacebase.org/favicon-16x16.png">
 <link rel="icon" type="image/png" sizes="32x32" href="https://notes.spacebase.org/favicon-32x32.png">
@@ -57,7 +57,7 @@
     </style>
 </noscript><script defer src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "ba0363cc644f41eda2ace0d78e742f89"}'></script>
 <meta property="og:url" content="https://notes.spacebase.org/posts/verification-oriented-systems-engineering-with-coding-agents/">
-  <meta property="og:site_name" content="notes.spacebase.org">
+  <meta property="og:site_name" content="Miguel Branco&#39;s Notes">
   <meta property="og:title" content="Verification-Oriented Systems Engineering with Coding Agents">
   <meta property="og:description" content="Applying TLA&#43; model checking, deterministic fault simulation, and a Dafny-verified sans-IO core to an existing TypeScript runtime (Pi Durable) — and where proofs still fall short.">
   <meta property="og:locale" content="en-us">
@@ -115,7 +115,7 @@
   },
   "publisher": {
     "@type": "Organization",
-    "name": "notes.spacebase.org",
+    "name": "Miguel Branco's Notes",
     "logo": {
       "@type": "ImageObject",
       "url": "https://notes.spacebase.org/favicon.ico"
@@ -130,25 +130,63 @@
     if (localStorage.getItem("pref-theme") === "dark") {
         document.body.classList.add('dark');
     } else if (localStorage.getItem("pref-theme") === "light") {
-        document.body.classList.remove('dark')
+        document.body.classList.remove('dark');
     } else if (window.matchMedia('(prefers-color-scheme: dark)').matches) {
         document.body.classList.add('dark');
     }
-
 </script>
+
+<div class="site-banner" aria-hidden="true">
+    <img src="/images/header-banner.jpg" alt="" width="1344" height="438">
+</div>
 
 <header class="header">
     <nav class="nav">
         <div class="logo">
-            <a href="https://notes.spacebase.org/" accesskey="h" title="notes.spacebase.org (Alt + H)">notes.spacebase.org</a>
-            <div class="logo-switches">
-                <button id="theme-toggle" accesskey="t" title="(Alt + T)" aria-label="Toggle theme">
-                    <svg id="moon" xmlns="http://www.w3.org/2000/svg" width="24" height="18" viewBox="0 0 24 24"
+            <a class="brand-link" href="https://notes.spacebase.org/" accesskey="h" title="Miguel Branco&#39;s Notes (Alt + H)">
+                <img class="brand-avatar" src="https://github.com/miguelbranco80.png?size=160" alt="" width="28" height="28">
+                <span class="brand-text"><span class="brand-name">Miguel Branco</span><span class="brand-suffix">’s Notes</span></span>
+            </a>
+        </div>
+        <ul id="menu">
+            <li>
+                <a href="https://notes.spacebase.org/posts/"
+                   title="Posts">
+                    <span>Posts</span>
+                </a>
+            </li>
+            <li>
+                <a href="https://notes.spacebase.org/about/"
+                   title="About">
+                    <span>About</span>
+                </a>
+            </li>
+            <li>
+                <a href="https://github.com/miguelbranco80" rel="noopener noreferrer"
+                   title="GitHub">
+                    <span>GitHub</span>
+                </a>
+            </li>
+            <li>
+                <a href="https://x.com/miguelbranco80" rel="noopener noreferrer"
+                   title="X">
+                    <span>X</span>
+                </a>
+            </li>
+            <li>
+                <a href="https://notes.spacebase.org/index.xml"
+                   title="RSS">
+                    <span>RSS</span>
+                </a>
+            </li>
+            <li class="menu-theme-item">
+                <button id="theme-toggle" accesskey="t" title="Toggle theme (Alt + T)" aria-label="Toggle theme">
+                    <svg id="moon" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24"
                         fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
                         stroke-linejoin="round">
                         <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
                     </svg>
-                    <svg id="sun" xmlns="http://www.w3.org/2000/svg" width="24" height="18" viewBox="0 0 24 24"
+                    <svg id="sun" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24"
                         fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
                         stroke-linejoin="round">
                         <circle cx="12" cy="12" r="5"></circle>
@@ -162,13 +200,6 @@
                         <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
                     </svg>
                 </button>
-            </div>
-        </div>
-        <ul id="menu">
-            <li>
-                <a href="https://notes.spacebase.org/posts/" title="Posts">
-                    <span>Posts</span>
-                </a>
             </li>
         </ul>
     </nav>
@@ -184,10 +215,56 @@
     <div class="post-description">
       Applying TLA&#43; model checking, deterministic fault simulation, and a Dafny-verified sans-IO core to an existing TypeScript runtime (Pi Durable) — and where proofs still fall short.
     </div>
-    <div class="post-meta"><span title='2026-12-09 00:00:00 +0000 UTC'>December 9, 2026</span>&nbsp;·&nbsp;16 min&nbsp;·&nbsp;Miguel Branco
+    <div class="post-meta"><span title='2026-12-09 00:00:00 +0000 UTC'>December 9, 2026</span>&nbsp;·&nbsp;16 min&nbsp;·&nbsp;<a class='meta-author-link' href='/about/'>Miguel Branco</a>
 
 </div>
-  </header> 
+  </header> <div class="toc">
+    <details >
+        <summary accesskey="c" title="(Alt + C)">
+            <span class="details">Table of Contents</span>
+        </summary>
+
+        <div class="inner"><ul>
+                <li>
+                    <a href="#principles-what-proofs-prove-and-what-they-dont" aria-label="Principles: what proofs prove, and what they don’t">Principles: what proofs prove, and what they don’t</a></li>
+                <li>
+                    <a href="#how-the-techniques-map-together" aria-label="How the techniques map together">How the techniques map together</a></li>
+                <li>
+                    <a href="#four-approaches-to-verifying-a-real-system" aria-label="Four approaches to verifying a real system">Four approaches to verifying a real system</a><ul>
+                        
+                <li>
+                    <a href="#approach-1-modeling-and-fault-simulation" aria-label="Approach 1: Modeling and fault simulation">Approach 1: Modeling and fault simulation</a></li>
+                <li>
+                    <a href="#approach-2-in-place-code-verification" aria-label="Approach 2: In-place code verification">Approach 2: In-place code verification</a></li>
+                <li>
+                    <a href="#approach-3-clean-room-verified-core" aria-label="Approach 3: Clean-room verified core">Approach 3: Clean-room verified core</a></li>
+                <li>
+                    <a href="#approach-4-architecture-for-verification-proved-core--tested-shell" aria-label="Approach 4: Architecture for verification (proved core &#43; tested shell)">Approach 4: Architecture for verification (proved core + tested shell)</a></li></ul>
+                </li>
+                <li>
+                    <a href="#what-happened-on-pi-durable" aria-label="What happened on Pi Durable">What happened on Pi Durable</a><ul>
+                        
+                <li>
+                    <a href="#step-1-trying-in-place-verification-on-a-small-pure-module-approach-2" aria-label="Step 1: Trying in-place verification on a small pure module (Approach 2)">Step 1: Trying in-place verification on a small pure module (Approach 2)</a></li>
+                <li>
+                    <a href="#step-2-modeling-and-fault-simulating-batched-writes-approach-1" aria-label="Step 2: Modeling and fault-simulating batched writes (Approach 1)">Step 2: Modeling and fault-simulating batched writes (Approach 1)</a></li>
+                <li>
+                    <a href="#step-3-rebuilding-the-write-planner-as-a-verified-core-approaches-3--4" aria-label="Step 3: Rebuilding the write planner as a verified core (Approaches 3 &amp; 4)">Step 3: Rebuilding the write planner as a verified core (Approaches 3 &amp; 4)</a></li>
+                <li>
+                    <a href="#step-4-testing-power-loss-recovery-in-the-jsonl-storage-engine-approach-1" aria-label="Step 4: Testing power-loss recovery in the JSONL storage engine (Approach 1)">Step 4: Testing power-loss recovery in the JSONL storage engine (Approach 1)</a></li>
+                <li>
+                    <a href="#step-5-testing-task-ownership-and-host-wakeup-in-the-scheduler-approach-1" aria-label="Step 5: Testing task ownership and host wakeup in the scheduler (Approach 1)">Step 5: Testing task ownership and host wakeup in the scheduler (Approach 1)</a></li></ul>
+                </li>
+                <li>
+                    <a href="#what-we-learned" aria-label="What we learned">What we learned</a></li>
+                <li>
+                    <a href="#references-and-companion-repository" aria-label="References and companion repository">References and companion repository</a>
+                </li>
+            </ul>
+        </div>
+    </details>
+</div>
+
   <div class="post-content"><blockquote>
 <p><strong>AI authorship notice:</strong> This post, along with the formal models, proofs, fault simulators, and reports in <a href="https://github.com/miguelbranco80/sloppy-pi-proofs"><code>miguelbranco80/sloppy-pi-proofs</code></a>, was written and executed over a single afternoon (a few hours) by AI coding agents under my direction. All experiments ran locally against an unmodified checkout of <a href="https://github.com/earendil-works/pi/tree/64dec65b9a2d38208a614a448ea8adebb03e4ca9"><code>earendil-works/pi</code></a> (<code>packages/durable</code>, <code>main</code> at <code>64dec65b9</code>). Detailed metrics, scripts, and reproduction commands live in <a href="https://github.com/miguelbranco80/sloppy-pi-proofs#readme">the repository README</a> and each experiment folder.</p>
 </blockquote>
@@ -276,20 +353,46 @@
   </div>
 
   <footer class="post-footer">
-    <ul class="post-tags">
-    </ul>
+    <aside class="author-card" aria-label="About the author">
+      <img class="author-card-avatar" src="https://github.com/miguelbranco80.png?size=160" alt="Miguel Branco" width="48" height="48" loading="lazy">
+      <div class="author-card-body">
+        <p class="author-card-name">Written by <a href="/about/">Miguel Branco</a></p>
+        <p class="author-card-bio">Systems engineer and co-founder of RAW Labs in Geneva. Previously database systems at EPFL and distributed data management at CERN.</p>
+        <p class="author-card-links">
+          <a href="https://github.com/miguelbranco80" rel="noopener noreferrer">GitHub</a>
+          <span>·</span>
+          <a href="https://x.com/miguelbranco80" rel="noopener noreferrer">X</a>
+          <span>·</span>
+          <a href="https://linkedin.com/in/miguelbranco80" rel="noopener noreferrer">LinkedIn</a>
+          <span>·</span>
+          <a href="/about/">About</a>
+          <span>·</span>
+          <a href="/index.xml">RSS</a>
+        </p>
+      </div>
+    </aside>
+<nav class="paginav">
+  <a class="next" href="https://notes.spacebase.org/posts/ai-coding-agent-anxiety-is-mostly-a-perspective-problem/">
+    <span class="title">Next »</span>
+    <br>
+    <span>AI Coding Agent Anxiety Is Mostly a Perspective Problem</span>
+  </a>
+</nav>
+
   </footer>
 </article>
     </main>
     
 <footer class="footer">
-        <span>&copy; 2026 <a href="https://notes.spacebase.org/">notes.spacebase.org</a></span> · 
-
-    <span>
-        Powered by
-        <a href="https://gohugo.io/" rel="noopener noreferrer" target="_blank">Hugo</a> &
-        <a href="https://github.com/adityatelange/hugo-PaperMod/" rel="noopener" target="_blank">PaperMod</a>
-    </span>
+    <span>&copy; 2026 <a href="/about/">Miguel Branco</a></span>
+    <span> · </span>
+    <a href="https://github.com/miguelbranco80" rel="noopener noreferrer">GitHub</a>
+    <span> · </span>
+    <a href="https://x.com/miguelbranco80" rel="noopener noreferrer">X</a>
+    <span> · </span>
+    <a href="https://linkedin.com/in/miguelbranco80" rel="noopener noreferrer">LinkedIn</a>
+    <span> · </span>
+    <a href="/index.xml">RSS</a>
 </footer>
 <a href="#top" aria-label="go to top" title="Go to Top (Alt + G)" class="top-link" id="top-link" accesskey="g">
     <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 12 6" fill="currentColor">
@@ -324,7 +427,6 @@
             }
         });
     });
-
 </script>
 <script>
     var mybutton = document.getElementById("top-link");
@@ -337,7 +439,6 @@
             mybutton.style.opacity = "0";
         }
     };
-
 </script>
 <script>
     document.getElementById("theme-toggle").addEventListener("click", () => {
@@ -349,7 +450,29 @@
             localStorage.setItem("pref-theme", 'dark');
         }
     })
-
+</script>
+<script>
+    document.querySelectorAll('pre > code').forEach((codeblock) => {
+        const container = codeblock.parentNode.parentNode;
+        const copybutton = document.createElement('button');
+        copybutton.classList.add('copy-code');
+        copybutton.innerHTML = 'copy';
+        function copyingDone() {
+            copybutton.innerHTML = 'copied!';
+            setTimeout(() => { copybutton.innerHTML = 'copy'; }, 2000);
+        }
+        copybutton.addEventListener('click', () => {
+            if ('clipboard' in navigator) {
+                navigator.clipboard.writeText(codeblock.textContent);
+                copyingDone();
+            }
+        });
+        if (container.classList.contains("highlight")) {
+            container.appendChild(copybutton);
+        } else {
+            codeblock.parentNode.appendChild(copybutton);
+        }
+    });
 </script>
 </body>
 
