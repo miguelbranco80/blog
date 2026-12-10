@@ -16,6 +16,13 @@
       <description>Applying TLA&#43; model checking, deterministic fault simulation, and a Dafny-verified sans-IO core to an existing TypeScript runtime (Pi Durable) — and where proofs still fall short.</description>
     </item>
     <item>
+      <title>Can LLM-Authored Durable Code Compete with Workflow Engines?</title>
+      <link>https://notes.spacebase.org/posts/can-llm-authored-durable-code-compete-with-workflow-engines/</link>
+      <pubDate>Mon, 16 Nov 2026 00:00:00 +0000</pubDate>
+      <guid>https://notes.spacebase.org/posts/can-llm-authored-durable-code-compete-with-workflow-engines/</guid>
+      <description>Exploring how code mode, Pi Durable, and djs continuations let an LLM author long-lived durable workflows — and where traditional workflow engines like Temporal and Camunda are still far ahead.</description>
+    </item>
+    <item>
       <title>AI Coding Agent Anxiety Is Mostly a Perspective Problem</title>
       <link>https://notes.spacebase.org/posts/ai-coding-agent-anxiety-is-mostly-a-perspective-problem/</link>
       <pubDate>Tue, 21 Jul 2026 00:00:00 +0000</pubDate>

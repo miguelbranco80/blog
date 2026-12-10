@@ -1,0 +1,522 @@
+<!DOCTYPE html>
+<html lang="en" dir="auto">
+
+<head><meta charset="utf-8">
+<meta http-equiv="X-UA-Compatible" content="IE=edge">
+<meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
+<meta name="robots" content="index, follow">
+<title>Can LLM-Authored Durable Code Compete with Workflow Engines? | Miguel Branco&#39;s Notes</title>
+<meta name="keywords" content="">
+<meta name="description" content="Exploring how code mode, Pi Durable, and djs continuations let an LLM author long-lived durable workflows — and where traditional workflow engines like Temporal and Camunda are still far ahead.">
+<meta name="author" content="Miguel Branco">
+<link rel="canonical" href="https://notes.spacebase.org/posts/can-llm-authored-durable-code-compete-with-workflow-engines/">
+<link crossorigin="anonymous" href="/assets/css/stylesheet.f6b0921705e42f401b275c22f99c5b672307e08a0c41281ee0189a19c4148685.css" integrity="sha256-9rCSFwXkL0AbJ1wi&#43;ZxbZyMH4IoMQSge4BiaGcQUhoU=" rel="preload stylesheet" as="style">
+<link rel="icon" href="https://notes.spacebase.org/favicon.ico">
+<link rel="icon" type="image/png" sizes="16x16" href="https://notes.spacebase.org/favicon-16x16.png">
+<link rel="icon" type="image/png" sizes="32x32" href="https://notes.spacebase.org/favicon-32x32.png">
+<link rel="apple-touch-icon" href="https://notes.spacebase.org/apple-touch-icon.png">
+<link rel="mask-icon" href="https://notes.spacebase.org/safari-pinned-tab.svg">
+<meta name="theme-color" content="#2e2e33">
+<meta name="msapplication-TileColor" content="#2e2e33">
+<link rel="alternate" hreflang="en" href="https://notes.spacebase.org/posts/can-llm-authored-durable-code-compete-with-workflow-engines/">
+<noscript>
+    <style>
+        #theme-toggle,
+        .top-link {
+            display: none;
+        }
+
+    </style>
+    <style>
+        @media (prefers-color-scheme: dark) {
+            :root {
+                --theme: rgb(29, 30, 32);
+                --entry: rgb(46, 46, 51);
+                --primary: rgb(218, 218, 219);
+                --secondary: rgb(155, 156, 157);
+                --tertiary: rgb(65, 66, 68);
+                --content: rgb(196, 196, 197);
+                --code-block-bg: rgb(46, 46, 51);
+                --code-bg: rgb(55, 56, 62);
+                --border: rgb(51, 51, 51);
+            }
+
+            .list {
+                background: var(--theme);
+            }
+
+            .list:not(.dark)::-webkit-scrollbar-track {
+                background: 0 0;
+            }
+
+            .list:not(.dark)::-webkit-scrollbar-thumb {
+                border-color: var(--theme);
+            }
+        }
+
+    </style>
+</noscript><script defer src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "ba0363cc644f41eda2ace0d78e742f89"}'></script>
+<meta property="og:url" content="https://notes.spacebase.org/posts/can-llm-authored-durable-code-compete-with-workflow-engines/">
+  <meta property="og:site_name" content="Miguel Branco&#39;s Notes">
+  <meta property="og:title" content="Can LLM-Authored Durable Code Compete with Workflow Engines?">
+  <meta property="og:description" content="Exploring how code mode, Pi Durable, and djs continuations let an LLM author long-lived durable workflows — and where traditional workflow engines like Temporal and Camunda are still far ahead.">
+  <meta property="og:locale" content="en-us">
+  <meta property="og:type" content="article">
+    <meta property="article:section" content="posts">
+    <meta property="article:published_time" content="2026-11-16T00:00:00+00:00">
+    <meta property="article:modified_time" content="2026-11-16T00:00:00+00:00">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="Can LLM-Authored Durable Code Compete with Workflow Engines?">
+<meta name="twitter:description" content="Exploring how code mode, Pi Durable, and djs continuations let an LLM author long-lived durable workflows — and where traditional workflow engines like Temporal and Camunda are still far ahead.">
+
+
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    {
+      "@type": "ListItem",
+      "position":  1 ,
+      "name": "Posts",
+      "item": "https://notes.spacebase.org/posts/"
+    }, 
+    {
+      "@type": "ListItem",
+      "position":  2 ,
+      "name": "Can LLM-Authored Durable Code Compete with Workflow Engines?",
+      "item": "https://notes.spacebase.org/posts/can-llm-authored-durable-code-compete-with-workflow-engines/"
+    }
+  ]
+}
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BlogPosting",
+  "headline": "Can LLM-Authored Durable Code Compete with Workflow Engines?",
+  "name": "Can LLM-Authored Durable Code Compete with Workflow Engines?",
+  "description": "Exploring how code mode, Pi Durable, and djs continuations let an LLM author long-lived durable workflows — and where traditional workflow engines like Temporal and Camunda are still far ahead.",
+  "keywords": [
+    
+  ],
+  "articleBody": " AI authorship notice: This post, along with the scripts, compatibility wiring, and documentation in miguelbranco80/durable-workflow-demo, was written and executed by AI coding agents under my direction. The local experiments ran in November 2026 against pinned checkouts of earendil-works/pi (eaa719f4) and earendil-works/djs (0e58f62c, with @earendil-works/djs@0.1.0 WASM). All procurement actions are local simulations. Full architecture notes, exact generated files, and reproducible no-key tests live in the repository README and 02-experiments/.\nWorkflow engines like Camunda, UiPath, and Temporal exist to make long-lived business processes boringly reliable. A workflow can run for days, weeks, or months, sit idle waiting on people and timers, survive server crashes and deployments, and never casually repeat a payment or violate a rule. The catch was never running those workflows — it was paying engineers to model every branch and exception up front before a single case could run.\nAI agents flip that trade-off completely. Hand an agent a messy business request and it starts working immediately with zero upfront modeling — right up until the work has to stay alive for days or weeks, survive a crash, wait on a human approval, or obey a hard policy without drifting. Agents are adaptable; workflow engines are stable.\nAfter a discussion with Armin Ronacher at the AIE Code conference about Pi Durable, djs, and code mode, I wanted to see what happens when you put these building blocks together. Suddenly, something interesting starts to look possible: can an LLM author very long-lived workflows on the fly that are as stable and disciplined as a traditional workflow engine? (The experiments and conclusions below are our own local tests and interpretation, not quotations or claims about that conversation.)\nWhat a long-lived workflow actually requires Even an ordinary business request — buying equipment under a budget, onboarding a vendor, resolving a billing dispute — mixes six very different kinds of work:\nGathering evidence from systems or people, sometimes in parallel, sometimes incrementally as earlier answers narrow what to ask next. Deterministic logic — filtering, arithmetic, threshold checks, and branching where you want exact code, not approximation. Judgment — weighing conflicting trade-offs, explaining why options were rejected, or calling in a specialist on an ambiguous edge case. Long waits — pausing hours, days, or weeks for a human decision, an external callback, or a deadline. Most of a workflow’s life is spent asleep. Consequential side effects — placing orders, issuing refunds, or sending notices that must obey hard business rules and never casually repeat after a restart. Surviving interruption and revision — machines reboot, deployments kill workers mid-flight, and halfway through a week-long wait someone changes the constraints. An ordinary chat agent breaks across almost all six. Its state lives in one process and vanishes on restart; prompt-only rules drift over time instead of being enforced; and driving every filter or comparison one tool call per turn burns model reasoning on trivial arithmetic without providing durable waits or recovery.\nHow workflow engines solve this — and where they get heavy Workflow engines exist to make those six requirements boring and predictable.\nGraph-based process engines (BPMN, Camunda, UiPath) model states, gateways, timers, human queues, and exceptions explicitly as diagrams. They are neither rigid nor outdated — they already handle exceptions and human approvals well. Their cost is authoring and maintenance: someone must design, test, deploy, and version the graph before a case can run, and unexpected edge cases spill back into email and spreadsheets.\nCode-first durable execution engines (Temporal, Microsoft Durable Functions, Restate) replace diagrams with ordinary async/await code kept alive across crashes and weeks-long waits, typically via deterministic record-and-replay (recording external call results and replaying the function from the start on recovery, as formalized in Burckhardt et al., OOPSLA 2021). Code is far more expressive than boxes and arrows, yet an engineer still has to write and deploy each workflow ahead of time.\nThe bottleneck in traditional workflow engines was never stability — it is the human effort of pre-modeling orchestration for messy, shifting cases. That is what makes combining code mode, Pi Durable, and djs such a compelling building block to explore.\nHow code mode, Pi Durable, and djs come together Put all three pieces side by side and you get a complete architecture for durable, LLM-authored workflows:\nNatural-language request + generic workflow skill │ ▼ LLM (outer agent) ──► authors bounded async JS in code mode │ ▼ Sandboxed JS runtime (QuickJS or djs) • deterministic JS for filtering, branching, concurrency • explicit calls to subagents only when judgment is needed • await tools.approval(...) / tools.sleep(...) parks durably │ ▼ Pi Durable (SQLite) + host tools • journals results \u0026 enforces business rules in host code • survives SIGKILL / restarts (replay today; djs continuations next) • persists structured UI events before parking on a human wait Each layer solves a specific piece of the long-running workflow problem.\n1. Code mode: the LLM writes executable orchestration In a standard tool-calling loop, the model emits one tool call at a time and shuffles raw JSON back through its prompt context on every turn. You cannot express loops, Promise.all concurrency, exact arithmetic, or clean suspension points that way.\nIn code mode, the host instead gives the model a sandboxed JavaScript runtime whose tools object wraps the available host functions — business actions, durable waits, timers, specialist subagents, and structured UI views. Rather than stepping through a process one LLM turn at a time, the model writes a short async JavaScript program that is the orchestration.\nHere is the shape of what a model writes for a procurement request (arrange 10 certified units within 5 days under EUR 1,100, and ask for approval before ordering), given only a generic workflow skill with no domain rules and local host tools (condensed from the live-generated code preserved verbatim in 02-experiments/):\nconst offers = JSON.parse(await tools.offers({})); const eligible = offers .filter(o =\u003e o.certified === true \u0026\u0026 o.deliveryDays \u003c= 5 \u0026\u0026 o.totalEUR \u003c= 1100) .sort((a, b) =\u003e a.totalEUR - b.totalEUR || a.deliveryDays - b.deliveryDays); const chosen = eligible[0]; await tools.presentView({ title: \"Supplier recommendation\", summary: `Recommend ${chosen.supplier}: EUR ${chosen.totalEUR}, delivery in ${chosen.deliveryDays} days.`, columns: [\"Supplier\", \"Total\", \"Delivery\", \"Certified\"], rows: offers.map(o =\u003e [o.supplier, `EUR ${o.totalEUR}`, `${o.deliveryDays} days`, o.certified ? \"Yes\" : \"No\"]), }); const decision = JSON.parse(await tools.approval({ supplier: chosen.supplier, totalEUR: chosen.totalEUR })); if (decision.status !== \"approved\") return { status: \"not_ordered\", decision }; const order = JSON.parse(await tools.placeOrder({ supplier: chosen.supplier, totalEUR: chosen.totalEUR })); return { supplier: chosen.supplier, order }; Notice why this behaves far more like a real workflow than a chat loop:\nDeterministic code, no hidden LLM loops. Once this script runs, await does not wake up an LLM. Filtering, sorting, and branching execute as plain deterministic JavaScript. Judgment enters only when the script explicitly invokes a specialist/model tool (passing explicit facts, since a child agent cannot see local JS variables), or finishes a short step so the outer agent can look at what arrived before writing the next step. In our live run, the model naturally fetched offers first, saw the actual quotes, and then wrote the comparison-and-approval code instead of guessing everything up front. Host-enforced rules and structured UI. The model never generates HTML: presentView saves structured rows before waiting, so a fixed renderer can show the recommendation even when no workflow process is alive. And placeOrder enforces certification, delivery window, budget, and a matching recorded approval itself — so business rules live in host code, not prompt instructions. Durable waits look like ordinary await. Pausing for ten seconds or ten days is just await tools.approval(...) or await tools.sleep(until). 2. Pi Durable: parking tasks and surviving crashes via journal replay Ordinary sandboxed JavaScript disappears the moment a process exits. Pi Durable (@earendil-works/pi-durable) turns those await points into persistent SQLite state.\nOn the host side, parking a tool on a durable human signal takes only a few lines:\nconst Approval = defineSignal({ name: \"proof.approval\", version: 1, schema: obj({ text: str() }) }); const approval = defineTool({ name: \"approval\", parameters: obj({ supplier: str(), totalEUR: num() }), replay: \"safe\", async execute(proposal, api, context) { const answer = await api.readSignal(Approval, \"answer\", context); if (answer \u0026\u0026 \"value\" in answer) return result({ status: answer.value.text, ...proposal }); return { sleep: { signals: [Approval.key(\"answer\")] } }; }, }); When execute returns { sleep: { signals: [...] } } (or { sleep: { until } } for a timer), Pi commits the parked task to SQLite. If the Node process dies with SIGKILL, a fresh process reopens the same SQLite database, launches a clean sandbox with the recorded starting conditions (clock, PRNG seed, declared tools, initial store), and replays every previously committed tool result in delivery order without re-executing completed tools. Waiting child tasks and subagents reattach by key. Once the approval signal arrives, execution resumes right past await tools.approval(...) and calls placeOrder once — refusing to continue if replay ever diverges from the journal.\n3. djs: pausing JavaScript mid-await and persisting continuations as code Deterministic replay is well understood (it is how Temporal and Durable Functions work), but on very long workflows it carries real friction: replaying long histories gets heavier over time, and anything non-deterministic or version-shifted breaks replay.\nThat is why djs is such an interesting building block. djs is a small Rust/WebAssembly JavaScript engine built to replace QuickJS in code mode. Because its entire VM state lives in one byte arena and its interpreter never recurses on the host stack, it can suspend between any two instructions — including inside async functions — and serialize the remaining computation and its captured variables directly as plain JavaScript.\nTake a three-line script that computes an array, awaits a host timer, and returns it:\nconst retained = [\"one\", \"two\"].map(x =\u003e x.toUpperCase()); await tools.sleep(60); return retained; When djs suspends that execution mid-await, the saved continuation file is just a few lines of readable JavaScript (Experiment 02):\n\"djs-dump\"; $djs.k(async function (retained) { await $djs.resume(1, \"tools.sleep\", [60], { \"due\": 1796907259388 }); return retained; }, $djs.source(\"proof.js\", \"6ee76d7c\"))([\"ONE\", \"TWO\"]); A brand-new OS process loads that file via Sandbox.resume(), restores retained and the saved deadline, and finishes with zero replay of earlier code.\nOne honest boundary in our prototype today: when we wired djs under Pi Durable, djs exercised continuation dumps in process at every idle point, while cross-process crash recovery after SIGKILL still used Pi Durable’s journal replay. Pi does not yet persist djs continuations into SQLite as restart checkpoints; cross-process continuation restore is verified separately in 02-experiments/.\nWhat we actually tested To verify these pieces work together beyond a sketch, the repository includes three small local tests (02-experiments/): no-key scripted SIGKILL/resume tests across both QuickJS and djs (covering local state, a durable child agent, an approval signal, and a durable timer), the standalone cross-process djs continuation restore above, and a preserved live-model procurement run where the model authored its own orchestration from a plain request and generic skill, survived SIGKILL during human approval, and executed the simulated order exactly once after approval.\nIt is an early prototype — the live UI used an agent relay rather than a direct callback server, and one clean procurement case proves the mechanism rather than general planning reliability — yet it shows how little glue is needed before LLM-authored durable workflows actually run.\nTrade-offs: where traditional workflow engines are still far ahead Turning an encouraging building block into a proper workflow service — one that stays boringly stable over weeks or months the way Temporal or Camunda do — still requires four hard pieces around the script (expanded in 01-architecture/):\nAn always-on owner. Timers, retries, and authenticated human callbacks need a long-running service that outlives every chat session — not a parked file sitting on disk or a chat agent relaying clicks. External side-effect boundaries. Replay and continuations protect VM state, not external APIs; real orders still need atomic effect records and idempotency keys or reconciliation across crash windows. Safe mid-flight changes. Over a multi-week case, people ask what is blocked, set preferences for future work, or revise active constraints. Revising a live case means closing stale approvals and authoring a fresh step from completed effects — never hot-patching running code. Long-horizon upgrades and fixed templates. Workflows running for months face schema and runtime upgrades (where persisted continuations may eventually pay off over replay), and stable, repeating processes should graduate from generated scripts into engineered templates rather than staying ad hoc forever. Before trusting a system like this with real side effects, it also needs to survive much harder tests than a clean procurement run — cases with post-approval failures, constraint changes arriving mid-wait, and timers spanning crashes.\nConclusion Traditional workflow engines made long-lived processes boringly stable decades ago. Their limitation is not stability; it is the human effort required to model and maintain explicit graphs or custom workflow code for every messy, changing business case.\nCode mode, Pi Durable, and djs show why this middle ground is suddenly worth exploring: deterministic JavaScript handles logic, host tools enforce business rules independently of prompts, structured events drive human decision views, and durable execution carries state across waits and restarts.\nStable, high-volume processes should still stay engineered templates. What changes is the boundary: instead of choosing between rigid upfront workflow modeling and fragile chat loops, we can start combining fixed templates and on-the-fly durable code inside one persistent runtime that outlives the conversation.\nReferences and companion repository Upstream runtimes and prior work\nArmin Ronacher’s blog (lucumr.pocoo.org). earendil-works/pi (packages/durable, packages/codemode, pinned at eaa719f4). earendil-works/djs and How djs works (pinned at 0e58f62c, WASM @earendil-works/djs@0.1.0). Sebastian Burckhardt et al., Durable Functions: Semantics for Stateful Serverless (OOPSLA 2021). Detailed architecture, specs, and runnable experiments in durable-workflow-demo\nREADME.md — repository map, experiment summary, and quick-start commands. 01-architecture/execution-model.md — execution layers, replay vs. continuations, UI relay, and durability limits. 01-architecture/case-service-spec.md — proposed headless durable case service spec, open choices, and pre-build qualification gate. 02-experiments/ — runnable no-key QuickJS/djs SIGKILL recovery (01), standalone djs continuation restore (02), and detailed November 2026 live procurement notes \u0026 artifacts (03). archive/ — verbatim November 2026 historical spike notes and extraction log. ",
+  "wordCount" : "2325",
+  "inLanguage": "en",
+  "datePublished": "2026-11-16T00:00:00Z",
+  "dateModified": "2026-11-16T00:00:00Z",
+  "author":{
+    "@type": "Person",
+    "name": "Miguel Branco"
+  },
+  "mainEntityOfPage": {
+    "@type": "WebPage",
+    "@id": "https://notes.spacebase.org/posts/can-llm-authored-durable-code-compete-with-workflow-engines/"
+  },
+  "publisher": {
+    "@type": "Organization",
+    "name": "Miguel Branco's Notes",
+    "logo": {
+      "@type": "ImageObject",
+      "url": "https://notes.spacebase.org/favicon.ico"
+    }
+  }
+}
+</script>
+</head>
+
+<body class="" id="top">
+<script>
+    if (localStorage.getItem("pref-theme") === "dark") {
+        document.body.classList.add('dark');
+    } else if (localStorage.getItem("pref-theme") === "light") {
+        document.body.classList.remove('dark');
+    } else if (window.matchMedia('(prefers-color-scheme: dark)').matches) {
+        document.body.classList.add('dark');
+    }
+</script>
+
+<div class="site-banner" aria-hidden="true">
+    <img src="/images/header-banner.jpg" alt="" width="1344" height="438">
+</div>
+
+<header class="header">
+    <nav class="nav">
+        <div class="logo">
+            <a class="brand-link" href="https://notes.spacebase.org/" accesskey="h" title="Miguel Branco&#39;s Notes (Alt + H)">
+                <img class="brand-avatar" src="https://github.com/miguelbranco80.png?size=160" alt="" width="28" height="28">
+                <span class="brand-text"><span class="brand-name">Miguel Branco</span><span class="brand-suffix">’s Notes</span></span>
+            </a>
+        </div>
+        <ul id="menu">
+            <li>
+                <a href="https://notes.spacebase.org/posts/"
+                   title="Posts">
+                    <span>Posts</span>
+                </a>
+            </li>
+            <li>
+                <a href="https://notes.spacebase.org/about/"
+                   title="About">
+                    <span>About</span>
+                </a>
+            </li>
+            <li>
+                <a href="https://github.com/miguelbranco80" rel="noopener noreferrer"
+                   title="GitHub">
+                    <span>GitHub</span>
+                </a>
+            </li>
+            <li>
+                <a href="https://x.com/miguelbranco80" rel="noopener noreferrer"
+                   title="X">
+                    <span>X</span>
+                </a>
+            </li>
+            <li>
+                <a href="https://notes.spacebase.org/index.xml"
+                   title="RSS">
+                    <span>RSS</span>
+                </a>
+            </li>
+            <li class="menu-theme-item">
+                <button id="theme-toggle" accesskey="t" title="Toggle theme (Alt + T)" aria-label="Toggle theme">
+                    <svg id="moon" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24"
+                        fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                        stroke-linejoin="round">
+                        <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+                    </svg>
+                    <svg id="sun" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24"
+                        fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                        stroke-linejoin="round">
+                        <circle cx="12" cy="12" r="5"></circle>
+                        <line x1="12" y1="1" x2="12" y2="3"></line>
+                        <line x1="12" y1="21" x2="12" y2="23"></line>
+                        <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+                        <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+                        <line x1="1" y1="12" x2="3" y2="12"></line>
+                        <line x1="21" y1="12" x2="23" y2="12"></line>
+                        <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+                        <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+                    </svg>
+                </button>
+            </li>
+        </ul>
+    </nav>
+</header>
+<main class="main">
+
+<article class="post-single">
+  <header class="post-header">
+    
+    <h1 class="post-title entry-hint-parent">
+      Can LLM-Authored Durable Code Compete with Workflow Engines?
+    </h1>
+    <div class="post-description">
+      Exploring how code mode, Pi Durable, and djs continuations let an LLM author long-lived durable workflows — and where traditional workflow engines like Temporal and Camunda are still far ahead.
+    </div>
+    <div class="post-meta"><span title='2026-11-16 00:00:00 +0000 UTC'>November 16, 2026</span>&nbsp;·&nbsp;11 min&nbsp;·&nbsp;<a class='meta-author-link' href='/about/'>Miguel Branco</a>
+
+</div>
+  </header> <div class="toc">
+    <details >
+        <summary accesskey="c" title="(Alt + C)">
+            <span class="details">Table of Contents</span>
+        </summary>
+
+        <div class="inner"><ul>
+                <li>
+                    <a href="#what-a-long-lived-workflow-actually-requires" aria-label="What a long-lived workflow actually requires">What a long-lived workflow actually requires</a></li>
+                <li>
+                    <a href="#how-workflow-engines-solve-this--and-where-they-get-heavy" aria-label="How workflow engines solve this — and where they get heavy">How workflow engines solve this — and where they get heavy</a></li>
+                <li>
+                    <a href="#how-code-mode-pi-durable-and-djs-come-together" aria-label="How code mode, Pi Durable, and djs come together">How code mode, Pi Durable, and djs come together</a><ul>
+                        
+                <li>
+                    <a href="#1-code-mode-the-llm-writes-executable-orchestration" aria-label="1. Code mode: the LLM writes executable orchestration">1. Code mode: the LLM writes executable orchestration</a></li>
+                <li>
+                    <a href="#2-pi-durable-parking-tasks-and-surviving-crashes-via-journal-replay" aria-label="2. Pi Durable: parking tasks and surviving crashes via journal replay">2. Pi Durable: parking tasks and surviving crashes via journal replay</a></li>
+                <li>
+                    <a href="#3-djs-pausing-javascript-mid-await-and-persisting-continuations-as-code" aria-label="3. djs: pausing JavaScript mid-await and persisting continuations as code">3. djs: pausing JavaScript mid-await and persisting continuations as code</a></li></ul>
+                </li>
+                <li>
+                    <a href="#what-we-actually-tested" aria-label="What we actually tested">What we actually tested</a></li>
+                <li>
+                    <a href="#trade-offs-where-traditional-workflow-engines-are-still-far-ahead" aria-label="Trade-offs: where traditional workflow engines are still far ahead">Trade-offs: where traditional workflow engines are still far ahead</a></li>
+                <li>
+                    <a href="#conclusion" aria-label="Conclusion">Conclusion</a></li>
+                <li>
+                    <a href="#references-and-companion-repository" aria-label="References and companion repository">References and companion repository</a>
+                </li>
+            </ul>
+        </div>
+    </details>
+</div>
+
+  <div class="post-content"><blockquote>
+<p><strong>AI authorship notice:</strong> This post, along with the scripts, compatibility wiring, and documentation in <a href="https://github.com/miguelbranco80/durable-workflow-demo"><code>miguelbranco80/durable-workflow-demo</code></a>, was written and executed by AI coding agents under my direction. The local experiments ran in November 2026 against pinned checkouts of <a href="https://github.com/earendil-works/pi/tree/eaa719f4c2bff51c5994f9c28c5395cddb4d0632"><code>earendil-works/pi</code></a> (<code>eaa719f4</code>) and <a href="https://github.com/earendil-works/djs/tree/0e58f62c80252fc3f4156ab7a3744746434ed860"><code>earendil-works/djs</code></a> (<code>0e58f62c</code>, with <code>@earendil-works/djs@0.1.0</code> WASM). All procurement actions are local simulations. Full architecture notes, exact generated files, and reproducible no-key tests live in <a href="https://github.com/miguelbranco80/durable-workflow-demo#readme">the repository README</a> and <a href="https://github.com/miguelbranco80/durable-workflow-demo/tree/main/02-experiments"><code>02-experiments/</code></a>.</p>
+</blockquote>
+<p>Workflow engines like Camunda, UiPath, and Temporal exist to make long-lived business processes boringly reliable. A workflow can run for days, weeks, or months, sit idle waiting on people and timers, survive server crashes and deployments, and never casually repeat a payment or violate a rule. The catch was never running those workflows — it was paying engineers to model every branch and exception up front before a single case could run.</p>
+<p>AI agents flip that trade-off completely. Hand an agent a messy business request and it starts working immediately with zero upfront modeling — right up until the work has to stay alive for days or weeks, survive a crash, wait on a human approval, or obey a hard policy without drifting. Agents are adaptable; workflow engines are stable.</p>
+<p>After a discussion with <a href="https://lucumr.pocoo.org/">Armin Ronacher</a> at the AIE Code conference about <strong>Pi Durable</strong>, <strong><code>djs</code></strong>, and code mode, I wanted to see what happens when you put these building blocks together. Suddenly, something interesting starts to look possible: <strong>can an LLM author very long-lived workflows on the fly that are as stable and disciplined as a traditional workflow engine?</strong> (The experiments and conclusions below are our own local tests and interpretation, not quotations or claims about that conversation.)</p>
+<h2 id="what-a-long-lived-workflow-actually-requires">What a long-lived workflow actually requires<a hidden class="anchor" aria-hidden="true" href="#what-a-long-lived-workflow-actually-requires">#</a></h2>
+<p>Even an ordinary business request — buying equipment under a budget, onboarding a vendor, resolving a billing dispute — mixes six very different kinds of work:</p>
+<ol>
+<li><strong>Gathering evidence</strong> from systems or people, sometimes in parallel, sometimes incrementally as earlier answers narrow what to ask next.</li>
+<li><strong>Deterministic logic</strong> — filtering, arithmetic, threshold checks, and branching where you want exact code, not approximation.</li>
+<li><strong>Judgment</strong> — weighing conflicting trade-offs, explaining why options were rejected, or calling in a specialist on an ambiguous edge case.</li>
+<li><strong>Long waits</strong> — pausing hours, days, or weeks for a human decision, an external callback, or a deadline. Most of a workflow&rsquo;s life is spent asleep.</li>
+<li><strong>Consequential side effects</strong> — placing orders, issuing refunds, or sending notices that must obey hard business rules and never casually repeat after a restart.</li>
+<li><strong>Surviving interruption and revision</strong> — machines reboot, deployments kill workers mid-flight, and halfway through a week-long wait someone changes the constraints.</li>
+</ol>
+<p>An ordinary chat agent breaks across almost all six. Its state lives in one process and vanishes on restart; prompt-only rules drift over time instead of being enforced; and driving every filter or comparison one tool call per turn burns model reasoning on trivial arithmetic without providing durable waits or recovery.</p>
+<h2 id="how-workflow-engines-solve-this--and-where-they-get-heavy">How workflow engines solve this — and where they get heavy<a hidden class="anchor" aria-hidden="true" href="#how-workflow-engines-solve-this--and-where-they-get-heavy">#</a></h2>
+<p>Workflow engines exist to make those six requirements boring and predictable.</p>
+<p><strong>Graph-based process engines (BPMN, Camunda, UiPath)</strong> model states, gateways, timers, human queues, and exceptions explicitly as diagrams. They are neither rigid nor outdated — they already handle exceptions and human approvals well. Their cost is <em>authoring and maintenance</em>: someone must design, test, deploy, and version the graph before a case can run, and unexpected edge cases spill back into email and spreadsheets.</p>
+<p><strong>Code-first durable execution engines (Temporal, Microsoft Durable Functions, Restate)</strong> replace diagrams with ordinary <code>async</code>/<code>await</code> code kept alive across crashes and weeks-long waits, typically via <strong>deterministic record-and-replay</strong> (recording external call results and replaying the function from the start on recovery, as formalized in <a href="https://www.microsoft.com/en-us/research/publication/durable-functions-semantics-for-stateful-serverless/">Burckhardt et al., OOPSLA 2021</a>). Code is far more expressive than boxes and arrows, yet an engineer still has to write and deploy each workflow ahead of time.</p>
+<p>The bottleneck in traditional workflow engines was never stability — it is the human effort of pre-modeling orchestration for messy, shifting cases. That is what makes combining <strong>code mode</strong>, <strong>Pi Durable</strong>, and <strong><code>djs</code></strong> such a compelling building block to explore.</p>
+<h2 id="how-code-mode-pi-durable-and-djs-come-together">How code mode, Pi Durable, and <code>djs</code> come together<a hidden class="anchor" aria-hidden="true" href="#how-code-mode-pi-durable-and-djs-come-together">#</a></h2>
+<p>Put all three pieces side by side and you get a complete architecture for durable, LLM-authored workflows:</p>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-text" data-lang="text"><span style="display:flex;"><span>Natural-language request + generic workflow skill
+</span></span><span style="display:flex;"><span>        │
+</span></span><span style="display:flex;"><span>        ▼
+</span></span><span style="display:flex;"><span>  LLM (outer agent)  ──►  authors bounded async JS in code mode
+</span></span><span style="display:flex;"><span>        │
+</span></span><span style="display:flex;"><span>        ▼
+</span></span><span style="display:flex;"><span>  Sandboxed JS runtime (QuickJS or djs)
+</span></span><span style="display:flex;"><span>    • deterministic JS for filtering, branching, concurrency
+</span></span><span style="display:flex;"><span>    • explicit calls to subagents only when judgment is needed
+</span></span><span style="display:flex;"><span>    • await tools.approval(...) / tools.sleep(...) parks durably
+</span></span><span style="display:flex;"><span>        │
+</span></span><span style="display:flex;"><span>        ▼
+</span></span><span style="display:flex;"><span>  Pi Durable (SQLite) + host tools
+</span></span><span style="display:flex;"><span>    • journals results &amp; enforces business rules in host code
+</span></span><span style="display:flex;"><span>    • survives SIGKILL / restarts (replay today; djs continuations next)
+</span></span><span style="display:flex;"><span>    • persists structured UI events before parking on a human wait
+</span></span></code></pre></div><p>Each layer solves a specific piece of the long-running workflow problem.</p>
+<h3 id="1-code-mode-the-llm-writes-executable-orchestration">1. Code mode: the LLM writes executable orchestration<a hidden class="anchor" aria-hidden="true" href="#1-code-mode-the-llm-writes-executable-orchestration">#</a></h3>
+<p>In a standard tool-calling loop, the model emits one tool call at a time and shuffles raw JSON back through its prompt context on every turn. You cannot express loops, <code>Promise.all</code> concurrency, exact arithmetic, or clean suspension points that way.</p>
+<p>In <strong>code mode</strong>, the host instead gives the model a sandboxed JavaScript runtime whose <code>tools</code> object wraps the available host functions — business actions, durable waits, timers, specialist subagents, and structured UI views. Rather than stepping through a process one LLM turn at a time, the model writes a short async JavaScript program that <em>is</em> the orchestration.</p>
+<p>Here is the shape of what a model writes for a procurement request (<em>arrange 10 certified units within 5 days under EUR 1,100, and ask for approval before ordering</em>), given only a generic workflow skill with no domain rules and local host tools (condensed from the live-generated code preserved verbatim in <a href="https://github.com/miguelbranco80/durable-workflow-demo/blob/main/02-experiments/03-live-procurement/evidence/live-ui-20261112-a/TRACE.md"><code>02-experiments/</code></a>):</p>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-js" data-lang="js"><span style="display:flex;"><span><span style="color:#66d9ef">const</span> <span style="color:#a6e22e">offers</span> <span style="color:#f92672">=</span> <span style="color:#a6e22e">JSON</span>.<span style="color:#a6e22e">parse</span>(<span style="color:#66d9ef">await</span> <span style="color:#a6e22e">tools</span>.<span style="color:#a6e22e">offers</span>({}));
+</span></span><span style="display:flex;"><span><span style="color:#66d9ef">const</span> <span style="color:#a6e22e">eligible</span> <span style="color:#f92672">=</span> <span style="color:#a6e22e">offers</span>
+</span></span><span style="display:flex;"><span>  .<span style="color:#a6e22e">filter</span>(<span style="color:#a6e22e">o</span> =&gt; <span style="color:#a6e22e">o</span>.<span style="color:#a6e22e">certified</span> <span style="color:#f92672">===</span> <span style="color:#66d9ef">true</span> <span style="color:#f92672">&amp;&amp;</span> <span style="color:#a6e22e">o</span>.<span style="color:#a6e22e">deliveryDays</span> <span style="color:#f92672">&lt;=</span> <span style="color:#ae81ff">5</span> <span style="color:#f92672">&amp;&amp;</span> <span style="color:#a6e22e">o</span>.<span style="color:#a6e22e">totalEUR</span> <span style="color:#f92672">&lt;=</span> <span style="color:#ae81ff">1100</span>)
+</span></span><span style="display:flex;"><span>  .<span style="color:#a6e22e">sort</span>((<span style="color:#a6e22e">a</span>, <span style="color:#a6e22e">b</span>) =&gt; <span style="color:#a6e22e">a</span>.<span style="color:#a6e22e">totalEUR</span> <span style="color:#f92672">-</span> <span style="color:#a6e22e">b</span>.<span style="color:#a6e22e">totalEUR</span> <span style="color:#f92672">||</span> <span style="color:#a6e22e">a</span>.<span style="color:#a6e22e">deliveryDays</span> <span style="color:#f92672">-</span> <span style="color:#a6e22e">b</span>.<span style="color:#a6e22e">deliveryDays</span>);
+</span></span><span style="display:flex;"><span>
+</span></span><span style="display:flex;"><span><span style="color:#66d9ef">const</span> <span style="color:#a6e22e">chosen</span> <span style="color:#f92672">=</span> <span style="color:#a6e22e">eligible</span>[<span style="color:#ae81ff">0</span>];
+</span></span><span style="display:flex;"><span><span style="color:#66d9ef">await</span> <span style="color:#a6e22e">tools</span>.<span style="color:#a6e22e">presentView</span>({
+</span></span><span style="display:flex;"><span>  <span style="color:#a6e22e">title</span><span style="color:#f92672">:</span> <span style="color:#e6db74">&#34;Supplier recommendation&#34;</span>,
+</span></span><span style="display:flex;"><span>  <span style="color:#a6e22e">summary</span><span style="color:#f92672">:</span> <span style="color:#e6db74">`Recommend </span><span style="color:#e6db74">${</span><span style="color:#a6e22e">chosen</span>.<span style="color:#a6e22e">supplier</span><span style="color:#e6db74">}</span><span style="color:#e6db74">: EUR </span><span style="color:#e6db74">${</span><span style="color:#a6e22e">chosen</span>.<span style="color:#a6e22e">totalEUR</span><span style="color:#e6db74">}</span><span style="color:#e6db74">, delivery in </span><span style="color:#e6db74">${</span><span style="color:#a6e22e">chosen</span>.<span style="color:#a6e22e">deliveryDays</span><span style="color:#e6db74">}</span><span style="color:#e6db74"> days.`</span>,
+</span></span><span style="display:flex;"><span>  <span style="color:#a6e22e">columns</span><span style="color:#f92672">:</span> [<span style="color:#e6db74">&#34;Supplier&#34;</span>, <span style="color:#e6db74">&#34;Total&#34;</span>, <span style="color:#e6db74">&#34;Delivery&#34;</span>, <span style="color:#e6db74">&#34;Certified&#34;</span>],
+</span></span><span style="display:flex;"><span>  <span style="color:#a6e22e">rows</span><span style="color:#f92672">:</span> <span style="color:#a6e22e">offers</span>.<span style="color:#a6e22e">map</span>(<span style="color:#a6e22e">o</span> =&gt; [<span style="color:#a6e22e">o</span>.<span style="color:#a6e22e">supplier</span>, <span style="color:#e6db74">`EUR </span><span style="color:#e6db74">${</span><span style="color:#a6e22e">o</span>.<span style="color:#a6e22e">totalEUR</span><span style="color:#e6db74">}</span><span style="color:#e6db74">`</span>, <span style="color:#e6db74">`</span><span style="color:#e6db74">${</span><span style="color:#a6e22e">o</span>.<span style="color:#a6e22e">deliveryDays</span><span style="color:#e6db74">}</span><span style="color:#e6db74"> days`</span>, <span style="color:#a6e22e">o</span>.<span style="color:#a6e22e">certified</span> <span style="color:#f92672">?</span> <span style="color:#e6db74">&#34;Yes&#34;</span> <span style="color:#f92672">:</span> <span style="color:#e6db74">&#34;No&#34;</span>]),
+</span></span><span style="display:flex;"><span>});
+</span></span><span style="display:flex;"><span>
+</span></span><span style="display:flex;"><span><span style="color:#66d9ef">const</span> <span style="color:#a6e22e">decision</span> <span style="color:#f92672">=</span> <span style="color:#a6e22e">JSON</span>.<span style="color:#a6e22e">parse</span>(<span style="color:#66d9ef">await</span> <span style="color:#a6e22e">tools</span>.<span style="color:#a6e22e">approval</span>({ <span style="color:#a6e22e">supplier</span><span style="color:#f92672">:</span> <span style="color:#a6e22e">chosen</span>.<span style="color:#a6e22e">supplier</span>, <span style="color:#a6e22e">totalEUR</span><span style="color:#f92672">:</span> <span style="color:#a6e22e">chosen</span>.<span style="color:#a6e22e">totalEUR</span> }));
+</span></span><span style="display:flex;"><span><span style="color:#66d9ef">if</span> (<span style="color:#a6e22e">decision</span>.<span style="color:#a6e22e">status</span> <span style="color:#f92672">!==</span> <span style="color:#e6db74">&#34;approved&#34;</span>) <span style="color:#66d9ef">return</span> { <span style="color:#a6e22e">status</span><span style="color:#f92672">:</span> <span style="color:#e6db74">&#34;not_ordered&#34;</span>, <span style="color:#a6e22e">decision</span> };
+</span></span><span style="display:flex;"><span>
+</span></span><span style="display:flex;"><span><span style="color:#66d9ef">const</span> <span style="color:#a6e22e">order</span> <span style="color:#f92672">=</span> <span style="color:#a6e22e">JSON</span>.<span style="color:#a6e22e">parse</span>(<span style="color:#66d9ef">await</span> <span style="color:#a6e22e">tools</span>.<span style="color:#a6e22e">placeOrder</span>({ <span style="color:#a6e22e">supplier</span><span style="color:#f92672">:</span> <span style="color:#a6e22e">chosen</span>.<span style="color:#a6e22e">supplier</span>, <span style="color:#a6e22e">totalEUR</span><span style="color:#f92672">:</span> <span style="color:#a6e22e">chosen</span>.<span style="color:#a6e22e">totalEUR</span> }));
+</span></span><span style="display:flex;"><span><span style="color:#66d9ef">return</span> { <span style="color:#a6e22e">supplier</span><span style="color:#f92672">:</span> <span style="color:#a6e22e">chosen</span>.<span style="color:#a6e22e">supplier</span>, <span style="color:#a6e22e">order</span> };
+</span></span></code></pre></div><p>Notice why this behaves far more like a real workflow than a chat loop:</p>
+<ul>
+<li><strong>Deterministic code, no hidden LLM loops.</strong> Once this script runs, <code>await</code> does <strong>not</strong> wake up an LLM. Filtering, sorting, and branching execute as plain deterministic JavaScript. Judgment enters only when the script explicitly invokes a specialist/model tool (passing explicit facts, since a child agent cannot see local JS variables), or finishes a short step so the outer agent can look at what arrived before writing the next step. In our live run, the model naturally fetched offers first, saw the actual quotes, and then wrote the comparison-and-approval code instead of guessing everything up front.</li>
+<li><strong>Host-enforced rules and structured UI.</strong> The model never generates HTML: <code>presentView</code> saves structured rows <em>before</em> waiting, so a fixed renderer can show the recommendation even when no workflow process is alive. And <code>placeOrder</code> enforces certification, delivery window, budget, and a matching recorded approval itself — so business rules live in host code, not prompt instructions.</li>
+<li><strong>Durable waits look like ordinary <code>await</code>.</strong> Pausing for ten seconds or ten days is just <code>await tools.approval(...)</code> or <code>await tools.sleep(until)</code>.</li>
+</ul>
+<h3 id="2-pi-durable-parking-tasks-and-surviving-crashes-via-journal-replay">2. Pi Durable: parking tasks and surviving crashes via journal replay<a hidden class="anchor" aria-hidden="true" href="#2-pi-durable-parking-tasks-and-surviving-crashes-via-journal-replay">#</a></h3>
+<p>Ordinary sandboxed JavaScript disappears the moment a process exits. <a href="https://github.com/earendil-works/pi/tree/eaa719f4c2bff51c5994f9c28c5395cddb4d0632"><strong>Pi Durable</strong></a> (<code>@earendil-works/pi-durable</code>) turns those <code>await</code> points into persistent SQLite state.</p>
+<p>On the host side, parking a tool on a durable human signal takes only a few lines:</p>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-ts" data-lang="ts"><span style="display:flex;"><span><span style="color:#66d9ef">const</span> <span style="color:#a6e22e">Approval</span> <span style="color:#f92672">=</span> <span style="color:#a6e22e">defineSignal</span>({ <span style="color:#a6e22e">name</span><span style="color:#f92672">:</span> <span style="color:#e6db74">&#34;proof.approval&#34;</span>, <span style="color:#a6e22e">version</span>: <span style="color:#66d9ef">1</span>, <span style="color:#a6e22e">schema</span>: <span style="color:#66d9ef">obj</span>({ <span style="color:#a6e22e">text</span>: <span style="color:#66d9ef">str</span>() }) });
+</span></span><span style="display:flex;"><span>
+</span></span><span style="display:flex;"><span><span style="color:#66d9ef">const</span> <span style="color:#a6e22e">approval</span> <span style="color:#f92672">=</span> <span style="color:#a6e22e">defineTool</span>({
+</span></span><span style="display:flex;"><span>  <span style="color:#a6e22e">name</span><span style="color:#f92672">:</span> <span style="color:#e6db74">&#34;approval&#34;</span>,
+</span></span><span style="display:flex;"><span>  <span style="color:#a6e22e">parameters</span>: <span style="color:#66d9ef">obj</span>({ <span style="color:#a6e22e">supplier</span>: <span style="color:#66d9ef">str</span>(), <span style="color:#a6e22e">totalEUR</span>: <span style="color:#66d9ef">num</span>() }),
+</span></span><span style="display:flex;"><span>  <span style="color:#a6e22e">replay</span><span style="color:#f92672">:</span> <span style="color:#e6db74">&#34;safe&#34;</span>,
+</span></span><span style="display:flex;"><span>  <span style="color:#66d9ef">async</span> <span style="color:#a6e22e">execute</span>(<span style="color:#a6e22e">proposal</span>, <span style="color:#a6e22e">api</span>, <span style="color:#a6e22e">context</span>) {
+</span></span><span style="display:flex;"><span>    <span style="color:#66d9ef">const</span> <span style="color:#a6e22e">answer</span> <span style="color:#f92672">=</span> <span style="color:#66d9ef">await</span> <span style="color:#a6e22e">api</span>.<span style="color:#a6e22e">readSignal</span>(<span style="color:#a6e22e">Approval</span>, <span style="color:#e6db74">&#34;answer&#34;</span>, <span style="color:#a6e22e">context</span>);
+</span></span><span style="display:flex;"><span>    <span style="color:#66d9ef">if</span> (<span style="color:#a6e22e">answer</span> <span style="color:#f92672">&amp;&amp;</span> <span style="color:#e6db74">&#34;value&#34;</span> <span style="color:#66d9ef">in</span> <span style="color:#a6e22e">answer</span>) <span style="color:#66d9ef">return</span> <span style="color:#a6e22e">result</span>({ <span style="color:#a6e22e">status</span>: <span style="color:#66d9ef">answer.value.text</span>, ...<span style="color:#a6e22e">proposal</span> });
+</span></span><span style="display:flex;"><span>    <span style="color:#66d9ef">return</span> { <span style="color:#a6e22e">sleep</span><span style="color:#f92672">:</span> { <span style="color:#a6e22e">signals</span><span style="color:#f92672">:</span> [<span style="color:#a6e22e">Approval</span>.<span style="color:#a6e22e">key</span>(<span style="color:#e6db74">&#34;answer&#34;</span>)] } };
+</span></span><span style="display:flex;"><span>  },
+</span></span><span style="display:flex;"><span>});
+</span></span></code></pre></div><p>When <code>execute</code> returns <code>{ sleep: { signals: [...] } }</code> (or <code>{ sleep: { until } }</code> for a timer), Pi commits the parked task to SQLite. If the Node process dies with <code>SIGKILL</code>, a fresh process reopens the same SQLite database, launches a clean sandbox with the recorded starting conditions (clock, PRNG seed, declared tools, initial store), and <strong>replays</strong> every previously committed tool result in delivery order without re-executing completed tools. Waiting child tasks and subagents reattach by key. Once the approval signal arrives, execution resumes right past <code>await tools.approval(...)</code> and calls <code>placeOrder</code> once — refusing to continue if replay ever diverges from the journal.</p>
+<h3 id="3-djs-pausing-javascript-mid-await-and-persisting-continuations-as-code">3. <code>djs</code>: pausing JavaScript mid-<code>await</code> and persisting continuations as code<a hidden class="anchor" aria-hidden="true" href="#3-djs-pausing-javascript-mid-await-and-persisting-continuations-as-code">#</a></h3>
+<p>Deterministic replay is well understood (it is how Temporal and Durable Functions work), but on very long workflows it carries real friction: replaying long histories gets heavier over time, and anything non-deterministic or version-shifted breaks replay.</p>
+<p>That is why <a href="https://github.com/earendil-works/djs/tree/0e58f62c80252fc3f4156ab7a3744746434ed860"><strong><code>djs</code></strong></a> is such an interesting building block. <code>djs</code> is a small Rust/WebAssembly JavaScript engine built to replace QuickJS in code mode. Because its entire VM state lives in one byte arena and its interpreter never recurses on the host stack, it can suspend between any two instructions — including inside <code>async</code> functions — and serialize the remaining computation and its captured variables directly as plain JavaScript.</p>
+<p>Take a three-line script that computes an array, awaits a host timer, and returns it:</p>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-js" data-lang="js"><span style="display:flex;"><span><span style="color:#66d9ef">const</span> <span style="color:#a6e22e">retained</span> <span style="color:#f92672">=</span> [<span style="color:#e6db74">&#34;one&#34;</span>, <span style="color:#e6db74">&#34;two&#34;</span>].<span style="color:#a6e22e">map</span>(<span style="color:#a6e22e">x</span> =&gt; <span style="color:#a6e22e">x</span>.<span style="color:#a6e22e">toUpperCase</span>());
+</span></span><span style="display:flex;"><span><span style="color:#66d9ef">await</span> <span style="color:#a6e22e">tools</span>.<span style="color:#a6e22e">sleep</span>(<span style="color:#ae81ff">60</span>);
+</span></span><span style="display:flex;"><span><span style="color:#66d9ef">return</span> <span style="color:#a6e22e">retained</span>;
+</span></span></code></pre></div><p>When <code>djs</code> suspends that execution mid-await, the saved continuation file is just a few lines of readable JavaScript (<a href="https://github.com/miguelbranco80/durable-workflow-demo/blob/main/02-experiments/02-djs-continuation/README.md">Experiment 02</a>):</p>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-js" data-lang="js"><span style="display:flex;"><span><span style="color:#e6db74">&#34;djs-dump&#34;</span>;
+</span></span><span style="display:flex;"><span><span style="color:#a6e22e">$djs</span>.<span style="color:#a6e22e">k</span>(<span style="color:#66d9ef">async</span> <span style="color:#66d9ef">function</span> (<span style="color:#a6e22e">retained</span>) {
+</span></span><span style="display:flex;"><span>  <span style="color:#66d9ef">await</span> <span style="color:#a6e22e">$djs</span>.<span style="color:#a6e22e">resume</span>(<span style="color:#ae81ff">1</span>, <span style="color:#e6db74">&#34;tools.sleep&#34;</span>, [<span style="color:#ae81ff">60</span>], { <span style="color:#e6db74">&#34;due&#34;</span><span style="color:#f92672">:</span> <span style="color:#ae81ff">1796907259388</span> });
+</span></span><span style="display:flex;"><span>  <span style="color:#66d9ef">return</span> <span style="color:#a6e22e">retained</span>;
+</span></span><span style="display:flex;"><span>}, <span style="color:#a6e22e">$djs</span>.<span style="color:#a6e22e">source</span>(<span style="color:#e6db74">&#34;proof.js&#34;</span>, <span style="color:#e6db74">&#34;6ee76d7c&#34;</span>))([<span style="color:#e6db74">&#34;ONE&#34;</span>, <span style="color:#e6db74">&#34;TWO&#34;</span>]);
+</span></span></code></pre></div><p>A brand-new OS process loads that file via <code>Sandbox.resume()</code>, restores <code>retained</code> and the saved deadline, and finishes with <strong>zero replay</strong> of earlier code.</p>
+<p>One honest boundary in our prototype today: when we wired <code>djs</code> under Pi Durable, <code>djs</code> exercised continuation dumps in process at every idle point, <strong>while cross-process crash recovery after <code>SIGKILL</code> still used Pi Durable&rsquo;s journal replay.</strong> Pi does not yet persist <code>djs</code> continuations into SQLite as restart checkpoints; cross-process continuation restore is verified separately in <a href="https://github.com/miguelbranco80/durable-workflow-demo/blob/main/02-experiments/02-djs-continuation/README.md"><code>02-experiments/</code></a>.</p>
+<h2 id="what-we-actually-tested">What we actually tested<a hidden class="anchor" aria-hidden="true" href="#what-we-actually-tested">#</a></h2>
+<p>To verify these pieces work together beyond a sketch, the repository includes three small local tests (<a href="https://github.com/miguelbranco80/durable-workflow-demo/tree/main/02-experiments"><code>02-experiments/</code></a>): no-key scripted <code>SIGKILL</code>/resume tests across both QuickJS and <code>djs</code> (covering local state, a durable child agent, an approval signal, and a durable timer), the standalone cross-process <code>djs</code> continuation restore above, and a preserved live-model procurement run where the model authored its own orchestration from a plain request and generic skill, survived <code>SIGKILL</code> during human approval, and executed the simulated order exactly once after approval.</p>
+<p>It is an early prototype — the live UI used an agent relay rather than a direct callback server, and one clean procurement case proves the mechanism rather than general planning reliability — yet it shows how little glue is needed before LLM-authored durable workflows actually run.</p>
+<h2 id="trade-offs-where-traditional-workflow-engines-are-still-far-ahead">Trade-offs: where traditional workflow engines are still far ahead<a hidden class="anchor" aria-hidden="true" href="#trade-offs-where-traditional-workflow-engines-are-still-far-ahead">#</a></h2>
+<p>Turning an encouraging building block into a proper workflow service — one that stays boringly stable over weeks or months the way Temporal or Camunda do — still requires four hard pieces around the script (expanded in <a href="https://github.com/miguelbranco80/durable-workflow-demo/blob/main/01-architecture/execution-model.md"><code>01-architecture/</code></a>):</p>
+<ul>
+<li><strong>An always-on owner.</strong> Timers, retries, and authenticated human callbacks need a long-running service that outlives every chat session — not a parked file sitting on disk or a chat agent relaying clicks.</li>
+<li><strong>External side-effect boundaries.</strong> Replay and continuations protect VM state, not external APIs; real orders still need atomic effect records and idempotency keys or reconciliation across crash windows.</li>
+<li><strong>Safe mid-flight changes.</strong> Over a multi-week case, people ask what is blocked, set preferences for future work, or revise active constraints. Revising a live case means closing stale approvals and authoring a fresh step from completed effects — never hot-patching running code.</li>
+<li><strong>Long-horizon upgrades and fixed templates.</strong> Workflows running for months face schema and runtime upgrades (where persisted continuations may eventually pay off over replay), and stable, repeating processes should graduate from generated scripts into engineered templates rather than staying ad hoc forever.</li>
+</ul>
+<p>Before trusting a system like this with real side effects, it also needs to survive much harder tests than a clean procurement run — cases with post-approval failures, constraint changes arriving mid-wait, and timers spanning crashes.</p>
+<h2 id="conclusion">Conclusion<a hidden class="anchor" aria-hidden="true" href="#conclusion">#</a></h2>
+<p>Traditional workflow engines made long-lived processes boringly stable decades ago. Their limitation is not stability; it is the human effort required to model and maintain explicit graphs or custom workflow code for every messy, changing business case.</p>
+<p>Code mode, Pi Durable, and <code>djs</code> show why this middle ground is suddenly worth exploring: deterministic JavaScript handles logic, host tools enforce business rules independently of prompts, structured events drive human decision views, and durable execution carries state across waits and restarts.</p>
+<p>Stable, high-volume processes should still stay engineered templates. What changes is the boundary: instead of choosing between rigid upfront workflow modeling and fragile chat loops, we can start combining fixed templates and on-the-fly durable code inside one persistent runtime that outlives the conversation.</p>
+<hr>
+<h2 id="references-and-companion-repository">References and companion repository<a hidden class="anchor" aria-hidden="true" href="#references-and-companion-repository">#</a></h2>
+<p><strong>Upstream runtimes and prior work</strong></p>
+<ul>
+<li><a href="https://lucumr.pocoo.org/">Armin Ronacher’s blog (<code>lucumr.pocoo.org</code>)</a>.</li>
+<li><a href="https://github.com/earendil-works/pi/tree/eaa719f4c2bff51c5994f9c28c5395cddb4d0632"><code>earendil-works/pi</code></a> (<code>packages/durable</code>, <code>packages/codemode</code>, pinned at <code>eaa719f4</code>).</li>
+<li><a href="https://github.com/earendil-works/djs/tree/0e58f62c80252fc3f4156ab7a3744746434ed860"><code>earendil-works/djs</code></a> and <a href="https://earendil-works.github.io/djs/">How djs works</a> (pinned at <code>0e58f62c</code>, WASM <code>@earendil-works/djs@0.1.0</code>).</li>
+<li>Sebastian Burckhardt et al., <a href="https://www.microsoft.com/en-us/research/publication/durable-functions-semantics-for-stateful-serverless/"><em>Durable Functions: Semantics for Stateful Serverless</em></a> (OOPSLA 2021).</li>
+</ul>
+<p><strong>Detailed architecture, specs, and runnable experiments in <code>durable-workflow-demo</code></strong></p>
+<ul>
+<li><a href="https://github.com/miguelbranco80/durable-workflow-demo/blob/main/README.md">README.md</a> — repository map, experiment summary, and quick-start commands.</li>
+<li><a href="https://github.com/miguelbranco80/durable-workflow-demo/blob/main/01-architecture/execution-model.md">01-architecture/execution-model.md</a> — execution layers, replay vs. continuations, UI relay, and durability limits.</li>
+<li><a href="https://github.com/miguelbranco80/durable-workflow-demo/blob/main/01-architecture/case-service-spec.md">01-architecture/case-service-spec.md</a> — proposed headless durable case service spec, open choices, and pre-build qualification gate.</li>
+<li><a href="https://github.com/miguelbranco80/durable-workflow-demo/tree/main/02-experiments">02-experiments/</a> — runnable no-key QuickJS/<code>djs</code> <code>SIGKILL</code> recovery (<code>01</code>), standalone <code>djs</code> continuation restore (<code>02</code>), and detailed November 2026 live procurement notes &amp; artifacts (<code>03</code>).</li>
+<li><a href="https://github.com/miguelbranco80/durable-workflow-demo/tree/main/archive">archive/</a> — verbatim November 2026 historical spike notes and extraction log.</li>
+</ul>
+
+
+  </div>
+
+  <footer class="post-footer">
+    <aside class="author-card" aria-label="About the author">
+      <img class="author-card-avatar" src="https://github.com/miguelbranco80.png?size=160" alt="Miguel Branco" width="48" height="48" loading="lazy">
+      <div class="author-card-body">
+        <p class="author-card-name">Written by <a href="/about/">Miguel Branco</a></p>
+        <p class="author-card-bio">Systems engineer and co-founder of RAW Labs in Geneva. Previously database systems at EPFL and distributed data management at CERN.</p>
+        <p class="author-card-links">
+          <a href="https://github.com/miguelbranco80" rel="noopener noreferrer">GitHub</a>
+          <span>·</span>
+          <a href="https://x.com/miguelbranco80" rel="noopener noreferrer">X</a>
+          <span>·</span>
+          <a href="https://linkedin.com/in/miguelbranco80" rel="noopener noreferrer">LinkedIn</a>
+          <span>·</span>
+          <a href="/about/">About</a>
+          <span>·</span>
+          <a href="/index.xml">RSS</a>
+        </p>
+      </div>
+    </aside>
+<nav class="paginav">
+  <a class="prev" href="https://notes.spacebase.org/posts/verification-oriented-systems-engineering-with-coding-agents/">
+    <span class="title">« Prev</span>
+    <br>
+    <span>Verification-Oriented Systems Engineering with Coding Agents</span>
+  </a>
+  <a class="next" href="https://notes.spacebase.org/posts/ai-coding-agent-anxiety-is-mostly-a-perspective-problem/">
+    <span class="title">Next »</span>
+    <br>
+    <span>AI Coding Agent Anxiety Is Mostly a Perspective Problem</span>
+  </a>
+</nav>
+
+  </footer>
+</article>
+    </main>
+    
+<footer class="footer">
+    <span>&copy; 2026 <a href="/about/">Miguel Branco</a></span>
+    <span> · </span>
+    <a href="https://github.com/miguelbranco80" rel="noopener noreferrer">GitHub</a>
+    <span> · </span>
+    <a href="https://x.com/miguelbranco80" rel="noopener noreferrer">X</a>
+    <span> · </span>
+    <a href="https://linkedin.com/in/miguelbranco80" rel="noopener noreferrer">LinkedIn</a>
+    <span> · </span>
+    <a href="/index.xml">RSS</a>
+</footer>
+<a href="#top" aria-label="go to top" title="Go to Top (Alt + G)" class="top-link" id="top-link" accesskey="g">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 12 6" fill="currentColor">
+        <path d="M12 6H0l6-6z" />
+    </svg>
+</a>
+
+<script>
+    let menu = document.getElementById('menu')
+    if (menu) {
+        menu.scrollLeft = localStorage.getItem("menu-scroll-position");
+        menu.onscroll = function () {
+            localStorage.setItem("menu-scroll-position", menu.scrollLeft);
+        }
+    }
+
+    document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+        anchor.addEventListener("click", function (e) {
+            e.preventDefault();
+            var id = this.getAttribute("href").substr(1);
+            if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+                document.querySelector(`[id='${decodeURIComponent(id)}']`).scrollIntoView({
+                    behavior: "smooth"
+                });
+            } else {
+                document.querySelector(`[id='${decodeURIComponent(id)}']`).scrollIntoView();
+            }
+            if (id === "top") {
+                history.replaceState(null, null, " ");
+            } else {
+                history.pushState(null, null, `#${id}`);
+            }
+        });
+    });
+</script>
+<script>
+    var mybutton = document.getElementById("top-link");
+    window.onscroll = function () {
+        if (document.body.scrollTop > 800 || document.documentElement.scrollTop > 800) {
+            mybutton.style.visibility = "visible";
+            mybutton.style.opacity = "1";
+        } else {
+            mybutton.style.visibility = "hidden";
+            mybutton.style.opacity = "0";
+        }
+    };
+</script>
+<script>
+    document.getElementById("theme-toggle").addEventListener("click", () => {
+        if (document.body.className.includes("dark")) {
+            document.body.classList.remove('dark');
+            localStorage.setItem("pref-theme", 'light');
+        } else {
+            document.body.classList.add('dark');
+            localStorage.setItem("pref-theme", 'dark');
+        }
+    })
+</script>
+<script>
+    document.querySelectorAll('pre > code').forEach((codeblock) => {
+        const container = codeblock.parentNode.parentNode;
+        const copybutton = document.createElement('button');
+        copybutton.classList.add('copy-code');
+        copybutton.innerHTML = 'copy';
+        function copyingDone() {
+            copybutton.innerHTML = 'copied!';
+            setTimeout(() => { copybutton.innerHTML = 'copy'; }, 2000);
+        }
+        copybutton.addEventListener('click', () => {
+            if ('clipboard' in navigator) {
+                navigator.clipboard.writeText(codeblock.textContent);
+                copyingDone();
+            }
+        });
+        if (container.classList.contains("highlight")) {
+            container.appendChild(copybutton);
+        } else {
+            codeblock.parentNode.appendChild(copybutton);
+        }
+    });
+</script>
+</body>
+
+</html>
