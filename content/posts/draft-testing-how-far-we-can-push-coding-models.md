@@ -93,19 +93,9 @@ When resolved, Codex generates the wire fields and decoder body, and the compile
 
 Is all of this sane? Maybe not — which is half the point of a summer evening experiment. Even so, putting an agent inside a typed, compiler-checked hole feels much cleaner than asking a chat session to edit arbitrary files and hoping nothing slipped a heap allocation three calls down.
 
-## What came out of it
+## Wrapping up
 
-This was a twelve-day evening project, not a serious compiler effort, and the C++ bootstrap has never faced real users or years of maintenance. Still, pushing Codex this far left a few clear impressions.
-
-**Real programs are the best way to push a model.** Abstract language specs let sloppy compiler passes hide behind passing unit tests. Asking Codex to compile Tetris, link vendored raylib for Asteroids, and build a usable terminal IDE forced genuine refactors — especially demand-driven parallel scheduling and reachability-filtered emission — that checklists never surfaced on their own.
-
-**Keeping the language small kept the whole run coherent.** Leaving out traits, exceptions, implicit destructors, and dependency solvers kept the compiler small enough for Codex to hold together across 650 commits and reshape foundations without everything falling apart.
-
-**Transitive denials are the keeper.** Even if you never touch `...` or `judge`, a compiler-checked `deny` block is immediately practical when agents write most of the code: you stop hoping prompts respect an allocation or safety rule and let the compiler reject it instead.
-
-**Green CI is still just a starting point.** Twelve days shows a coding model can assemble a surprisingly complete native compiler, core library, and IDE under steady architectural nudging. It does not show how that codebase holds up on unfamiliar platforms or after six months of real bug reports.
-
-Draft itself probably has little future — rerunning the same evening experiment next year with stronger models will probably teach us more than maintaining this C++ bootstrap. If I ever do pick it back up, the fun next bars would be self-hosting the compiler in Draft, trying explicit `gpu proc` compute (because why not), or seeing how far it can go on freestanding targets.
+Draft itself probably has little future — rerunning the same evening experiment next year with better models will probably teach us more than maintaining this C++ bootstrap. Still, it was genuinely surprising how far Codex got in twelve days once real examples and simple constraints kept it honest, and a couple of ideas (especially transitive `deny` blocks) feel worth carrying forward. If I ever pick it back up, the fun next bars would be self-hosting the compiler in Draft, trying explicit `gpu proc` compute (because why not), or seeing how far it goes on freestanding targets.
 
 ---
 
