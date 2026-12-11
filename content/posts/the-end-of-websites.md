@@ -2,84 +2,52 @@
 date: '2024-02-15'
 title: "The End of Websites: Why We're Moving to a Conversational Web"
 draft: false
-description: "The web is shifting from pages to conversations. Here's why websites might become obsolete and what's replacing them."
+description: "Why traditional websites matter less when AI assistants interact with services directly through APIs and structured protocols."
 ---
 
-Websites are dying. Not quickly, but they're dying.
+Traditional websites are not going to vanish overnight, but their central role is starting to fade. For roughly thirty years, using the web has meant opening pages, scrolling, filling out forms, and hunting for information by hand. That worked well enough when people were the only ones operating the browser, even when it felt slow and repetitive. Now we are starting to delegate more of those tasks to software we talk to in plain language, and software has no reason to browse a website the way a human does.
 
-The web has been a collection of pages for 30 years. You click, you scroll, you hunt for what you need. It's slow and dumb and we've all just accepted it.
+## Why the page model is awkward
 
-But something's shifting. Instead of browsing, we're starting to talk to our computers. And they're actually talking back.
+Think about what buying car insurance looks like today. You search Google, click through five or ten insurer sites, type the same vehicle and driving history into slightly different forms, and compare quotes manually — or rely on a comparison site that only covers a small slice of the market. Something that ought to take a minute ends up taking an afternoon.
 
-## Why Websites Are Broken
+Compare that with asking an assistant: "Find me car insurance for a 2019 Honda Civic, clean driving record, $500 deductible." In principle, software can query dozens of insurers directly, normalize the terms, and come back with the three best options in under a minute. Early versions of that workflow are no longer distant research; the basic building blocks are starting to ship.
 
-Here's what you do when you want car insurance: Open Google. Click through 5-10 insurance sites. Fill out the same form repeatedly. Compare prices manually. Maybe use a comparison site that shows you 3 options instead of 300.
+## What is actually changing
 
-It takes hours to do something that should take minutes.
+ChatGPT already connects to external services like flight booking through plugins, Claude can work through spreadsheets and write code, and phone assistants like Siri control home devices directly. Beneath those individual features is a clear pattern: AI assistants are learning to call tools, and the tools they work well with are APIs, function calls, and structured data rather than HTML pages.
 
-Now imagine this: "Find me car insurance for a 2019 Honda Civic, clean driving record, $500 deductible." Your phone talks to 50 insurers, gets quotes, and shows you the best 3 options. Done in 30 seconds.
+When an assistant sits between a user and your product, much of what web teams spend time polishing stops being the primary interface. Landing-page layout, conversion funnels, and A/B-tested button colors matter when a person is clicking through your site; an agent only cares whether it can understand what your service offers and invoke it reliably through code.
 
-That's not the future. That's this year.
+## The protocols underneath
 
-## What's Actually Happening
+Plain APIs are only the starting point. Much of the interesting work is moving toward interfaces designed specifically so AI systems can discover and use services without fragile screen scraping:
 
-ChatGPT can already book flights through plugins. Claude can analyze spreadsheets and write code. Your iPhone's Siri can control smart home devices. These aren't demos—they're shipping features.
+- **MCP (Model Context Protocol)** for connecting AI systems directly to data sources and tools.
+- **Function calling** so models can trigger concrete actions across external services.
+- **OpenAPI specifications** serving as machine-readable descriptions of what a service supports.
+- **Structured data** (in the spirit of schema.org) making catalogs, pricing, and rules unambiguous to software.
 
-The pattern is clear: AI agents are learning to use tools. And those tools aren't websites. They're APIs, function calls, and structured data.
+Teams investing in clean machine-readable interfaces now are preparing for a web where software handles a growing share of customer interactions.
 
-Your beautiful landing page? The AI doesn't see it. Your conversion funnel? Irrelevant. Your A/B tested button colors? Meaningless.
+## What shrinks and what grows
 
-What matters is: Can an AI agent understand what you do and use your service programmatically?
+If less routine traffic passes through human browsers, the balance of effort across web work shifts with it. Practices built around human attention — traditional SEO, banner ads, landing-page tuning, and much of conventional agency web design — face steady pressure as fewer users click through lists of search results themselves.
 
-## The New Protocols
+On the other side, work that makes services legible and dependable for software becomes much more valuable: API design and documentation, structured data markup, function-calling interfaces, prompt engineering, and direct data partnerships.
 
-APIs are just the beginning. The real action is in protocols designed for AI-to-service communication:
+## New gatekeepers
 
-- **MCP (Model Context Protocol)** - lets AI systems connect directly to data sources
-- **Function calling** - AI can trigger actions across services
-- **OpenAPI specs** - becoming the lingua franca for AI service discovery
-- **Structured data** - schema.org but for AI agents
+There is also a familiar distribution problem emerging. For two decades, Google controlled much of website traffic. As users move toward conversational assistants, the companies running those assistants — OpenAI, Anthropic, Apple, and a handful of others — start playing a similar gatekeeping role.
 
-Companies building these interfaces now are betting on a post-website world. Smart bet.
+Whichever services those assistants can discover, trust, and call will capture the interaction, while services that are hard for an agent to reach or integrate with risk becoming invisible. The shift from search rankings to assistant integrations is still early, and most organizations have barely started thinking about it.
 
-## What Dies, What Lives
+## Questions worth asking now
 
-Some industries are about to get hammered. Others are about to boom.
+If you build or run an online service, three practical questions are worth thinking through:
 
-**Dying:**
-- SEO (when people don't visit search results)
-- Web design agencies
-- Banner ads (AI doesn't see them)
-- Landing page optimization
-- Most of digital marketing
+- If search traffic dropped sharply, how would people — or their assistants — find your service?
+- Could an AI agent figure out what you do from your API documentation and schemas alone?
+- Could it actually use your service end to end without a person clicking through a browser?
 
-**Growing:**
-- API design and documentation
-- Structured data markup
-- AI prompt engineering
-- Function calling interfaces
-- Data partnerships
-
-## The New Gatekeepers
-
-Google controlled website traffic. Now OpenAI, Anthropic, and Apple control AI assistant traffic.
-
-These companies decide which services their AI can access. Get on their approved list, or get ignored. It's that simple.
-
-The shift from Google's algorithm to AI gatekeepers is already happening. Most people just haven't noticed yet.
-
-## Building for the Future
-
-Three questions to ask yourself:
-
-1. If Google search disappeared tomorrow, how would people find your service?
-2. Can an AI agent understand what you do from your API documentation?
-3. Can it actually use your service without human intervention?
-
-If you can't answer these, you're building for 2010, not 2024.
-
-## What's Next
-
-Most people still browse the web like it's 2005. They'll keep doing that for a while. But some companies are already building for AI-first interactions.
-
-The companies that adapt early will have more options. The ones that don't will find themselves irrelevant, like Yellow Pages or Blockbuster.
+Most people still browse the web much as they did in 2005, and human browsing is not going away anytime soon — especially for reading, exploration, and decisions where you want to look around yourself. For routine lookups and transactions, though, direct software-to-software interaction is clearly the easier path, and companies that make their services usable by agents early will have far more options as habits change.
