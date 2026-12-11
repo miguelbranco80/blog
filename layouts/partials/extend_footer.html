@@ -1,0 +1,9 @@
+{{- $portoNight := resources.Get "js/porto-night.js" | resources.Minify -}}
+{{- if $portoNight }}
+{{- if not site.Params.assets.disableFingerprinting }}
+{{- $portoNight = $portoNight | fingerprint }}
+<script defer crossorigin="anonymous" src="{{ $portoNight.RelPermalink }}" integrity="{{ $portoNight.Data.Integrity }}"></script>
+{{- else }}
+<script defer crossorigin="anonymous" src="{{ $portoNight.RelPermalink }}"></script>
+{{- end }}
+{{- end }}
