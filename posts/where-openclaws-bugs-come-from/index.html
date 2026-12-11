@@ -1,0 +1,463 @@
+<!DOCTYPE html>
+<html lang="en" dir="auto">
+
+<head><meta charset="utf-8">
+<meta http-equiv="X-UA-Compatible" content="IE=edge">
+<meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
+<meta name="robots" content="index, follow">
+<title>Where OpenClaw&#39;s Bugs Come From | Miguel Branco&#39;s Notes</title>
+<meta name="keywords" content="">
+<meta name="description" content="Tracing 1,202 merged fixes in openclaw/openclaw back to the changes that caused them — where bugs concentrate, what tests and automated review miss, and why piling on more AI reviews still hits a wall.">
+<meta name="author" content="Miguel Branco">
+<link rel="canonical" href="https://notes.spacebase.org/posts/where-openclaws-bugs-come-from/">
+<link crossorigin="anonymous" href="/assets/css/stylesheet.a3474c732410a6913d98de493d23b13bad2ff112146802d64ab675631301c2da.css" integrity="sha256-o0dMcyQQppE9mN5JPSOxO60v8RIUaALWSrZ1YxMBwto=" rel="preload stylesheet" as="style">
+<link rel="icon" href="https://notes.spacebase.org/favicon.ico">
+<link rel="icon" type="image/png" sizes="16x16" href="https://notes.spacebase.org/favicon-16x16.png">
+<link rel="icon" type="image/png" sizes="32x32" href="https://notes.spacebase.org/favicon-32x32.png">
+<link rel="apple-touch-icon" href="https://notes.spacebase.org/apple-touch-icon.png">
+<link rel="mask-icon" href="https://notes.spacebase.org/safari-pinned-tab.svg">
+<meta name="theme-color" content="#2e2e33">
+<meta name="msapplication-TileColor" content="#2e2e33">
+<link rel="alternate" hreflang="en" href="https://notes.spacebase.org/posts/where-openclaws-bugs-come-from/">
+<noscript>
+    <style>
+        #theme-toggle,
+        .top-link {
+            display: none;
+        }
+
+    </style>
+    <style>
+        @media (prefers-color-scheme: dark) {
+            :root {
+                --theme: rgb(29, 30, 32);
+                --entry: rgb(46, 46, 51);
+                --primary: rgb(218, 218, 219);
+                --secondary: rgb(155, 156, 157);
+                --tertiary: rgb(65, 66, 68);
+                --content: rgb(196, 196, 197);
+                --code-block-bg: rgb(46, 46, 51);
+                --code-bg: rgb(55, 56, 62);
+                --border: rgb(51, 51, 51);
+            }
+
+            .list {
+                background: var(--theme);
+            }
+
+            .list:not(.dark)::-webkit-scrollbar-track {
+                background: 0 0;
+            }
+
+            .list:not(.dark)::-webkit-scrollbar-thumb {
+                border-color: var(--theme);
+            }
+        }
+
+    </style>
+</noscript><script defer src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "ba0363cc644f41eda2ace0d78e742f89"}'></script>
+<meta property="og:url" content="https://notes.spacebase.org/posts/where-openclaws-bugs-come-from/">
+  <meta property="og:site_name" content="Miguel Branco&#39;s Notes">
+  <meta property="og:title" content="Where OpenClaw&#39;s Bugs Come From">
+  <meta property="og:description" content="Tracing 1,202 merged fixes in openclaw/openclaw back to the changes that caused them — where bugs concentrate, what tests and automated review miss, and why piling on more AI reviews still hits a wall.">
+  <meta property="og:locale" content="en-us">
+  <meta property="og:type" content="article">
+    <meta property="article:section" content="posts">
+    <meta property="article:published_time" content="2026-11-27T00:00:00+00:00">
+    <meta property="article:modified_time" content="2026-11-27T00:00:00+00:00">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="Where OpenClaw&#39;s Bugs Come From">
+<meta name="twitter:description" content="Tracing 1,202 merged fixes in openclaw/openclaw back to the changes that caused them — where bugs concentrate, what tests and automated review miss, and why piling on more AI reviews still hits a wall.">
+
+
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    {
+      "@type": "ListItem",
+      "position":  1 ,
+      "name": "Posts",
+      "item": "https://notes.spacebase.org/posts/"
+    }, 
+    {
+      "@type": "ListItem",
+      "position":  2 ,
+      "name": "Where OpenClaw's Bugs Come From",
+      "item": "https://notes.spacebase.org/posts/where-openclaws-bugs-come-from/"
+    }
+  ]
+}
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BlogPosting",
+  "headline": "Where OpenClaw's Bugs Come From",
+  "name": "Where OpenClaw\u0027s Bugs Come From",
+  "description": "Tracing 1,202 merged fixes in openclaw/openclaw back to the changes that caused them — where bugs concentrate, what tests and automated review miss, and why piling on more AI reviews still hits a wall.",
+  "keywords": [
+    
+  ],
+  "articleBody": " AI authorship notice: This post summarizes the study, scripts, and data in miguelbranco80/openclaw-bug-origins (commit 654afa2), which was executed and written up with AI coding agents under my direction. It is an informal, independent look at the public openclaw/openclaw repository between 10 September and 22 November 2026, and is not affiliated with the project. It judges changes, not people. Full tables, charts, methodology, and revisions live in the repository README, PROTOCOL.md, and CORRECTIONS.md.\nBetween 10 September and 22 November 2026, 39,210 commits and 35,826 pull requests landed on openclaw/openclaw’s main branch. Roughly half carried the title fix, and almost none were reviewed by a second person.\nWhen a codebase moves that fast, it is easy to guess what causes the bugs: missing tests, rushed merges, overloaded maintainers, or outside contributors. To check those guesses against the actual git history, we drew a random sample of 1,202 merged fixes touching product code, had models trace each one back to what it repaired and which earlier change introduced the problem, and compared those bugs against every commit and pull request from the same ten-and-a-half-week window.\nTwo things came out clearly. First, you can tell beforehand which small slice of changes carries about half of the bugs, and shipping tests did not protect against them. Second, trying to catch those bugs before merge by piling on more AI reviews only got halfway there, and buried the real bugs under a pile of other findings.\nBackground: how the repository produces its code Before reading any bug rate, it helps to see how commits actually arrive on main, measured directly from git and GitHub with no model judgment involved.\nThe repository runs around the clock like a production line. The most active account committed on all 74 days of the period at a median of 290 commits a day, 2.3 minutes apart, pausing for more than six hours only twice. Across all pull requests, 88.8% were merged by their own author, 1.0% were reviewed by a second person before merge, and the median pull request stayed open 70 minutes.\nAlmost all of the traffic is upkeep rather than new features: 96.6% of commits are not titled feat. Roughly half are titled fix, and 47% of the busiest account’s pull requests belong to eight long-running branch-prefix campaigns of 100 or more pull requests each (such as perf-micro, solid2, deslop, and dbasync), backed by standing agent instructions checked into .agents/skills/.\nOnly 14% of the traced bugs (118 of 832) closed an issue filed by someone outside the project. Most fixes are the project going back over its own code rather than answering user reports. Note also that commits carry no agent attribution, so nothing here compares agent-written code against human-written code — it measures a high-velocity, mostly self-merged, bot-reviewed process.\nWhere the bugs concentrate We traced 832 bugs back to a causing change; 505 of those causing commits landed inside the 10 September to 22 November commit list where every change could be counted against the full baseline. Four patterns stood out.\nNew code carries most of the bugs, and half were never regressions. Changes that add at least one new code file account for 13.7% of commits and 69% of the traced bugs (346 of 505) — 3.18 times the rate of edit-only changes even after holding size, kind of title, and landing time equal. Changes titled feat caused 123.7 bugs per 100 commits, compared with 18 for fix and 8.3 for everything else. Across all 832 traced bugs, 443 were new code that never worked from day one, against 389 regressions that broke working behavior (the second model we checked, Claude Opus 5.5, put that split even higher on November fixes at 105 against 51). Regression tests for old behavior cannot catch code that was wrong on arrival.\nLarge changes carry more bugs per change, not per file. A bug-causing change touched a median of 36 files against 4 for an ordinary commit, and commits over 100 files carried roughly 131 times the bugs per commit of 1-to-5-file commits. Divide by files changed, however, and the rate sits flat between 8.9 and 15.3 bugs per 1,000 files across every size bucket. Big changes carry more bugs because they put more surface area in flight at once, not because each file in them is sloppier.\nThree pre-merge warning signs isolate nearly half the bugs. Three signals are visible before a pull request merges: the project’s review bot (ClawSweeper) objected (needs changes or blocked), the pull request stayed open a day or more, or it touched more than 30 files.\nChanges with Share of changes Share of traced bugs Later-fixed bugs per change Two or more signs 6.8% 48% 1.28 No sign 63% 19% 0.05 Shipping tests or screenshots did not mark safety. Out of 505 traced bugs, 494 came from changes that also edited test files. The repository’s instructions ask for a test with every fix, so tests arrive routinely without catching the bug the change carries. Likewise, among interface changes, pull requests with a screenshot or video carried 3.72 times the bugs at equal size and month — presumably because harder UI changes attract screenshots, not because screenshots hurt.\nWhat review caught — and what did not matter The project relies on an automated review bot rather than a second human reviewer, and its behavior turned up the oddest result in the data.\nAcross 645 bug-causing changes the bot reviewed before merge, it named the actual bug in 21 (and raised a related concern without naming the failure in 82). Yet changes merged while the bot said needs changes or blocked — 20.8% of pull requests — carried 3.42 times the bugs of changes it called ready at equal size and month, accounting for 63% of traced bugs. In 346 of the 418 objected-and-merged cases, its open complaints were about something unrelated to the bug, such as missing proof. Its verdict marks risk reliably even when its comments point at the wrong thing, whether because messy changes trigger unrelated objections or because risky pull requests are more often pushed past an open review.\nSeveral common intuitions failed to show up once we compared like with like:\nIndividual workload showed no effect. The busiest account landed 54% of commits and had the same bug rate as everyone else: 17 bugs per 100 commits against 17.4 for all other authors combined. An author’s busy days were no worse than their quiet ones. (At the repository level, changes landed on the project’s busiest third of days did carry 1.73 times the bugs of its quietest third, and that held after adjusting for kind of work.) Occasional contributors were safer. Authors with 20 commits or fewer carried 0.47 times the bugs of the most active account. Fast merges and direct commits looked safe mostly because they are routine. Pull requests merged within an hour initially showed 0.28 times the bugs of those open a day or more, and straight-to-main commits showed 0.42 times the bugs of pull requests. Once size, landing time, and six kinds of work were held equal, both gaps shrank into ranges that include no difference. Shared files carried more bugs, and outside reports waited longer. Editing files that two or more other authors had changed in the prior two weeks carried 1.67 times the bugs. Outside-reported bugs came from the same kinds of causing change as internal fixes, but took a median of 35.2 days from cause to fix against 17.2 days for fixes with no outside report. Trying to catch the bugs beforehand Knowing which 6.8% of pull requests carry half the bugs is only useful if looking harder at them actually finds the bugs before merge. We checked this two ways, and the outcome was mostly negative.\nInside the study, we ran a blind review on 30 smaller November bug-causing changes (at most 30 files) that the bot had already reviewed, giving models the repository at merge time with no hint. Two strong models (gpt-6.2-sol and Claude Opus 5.5) together named 10 of 30 known bugs (7 each, overlapping on 4), compared with 2 named by the bot at the time. Most of the other problems they flagged looked real — 17 were later fixed on main by someone else. More tellingly, 9 of the 30 bugs depended on how a browser, database, filesystem, or external tool behaves and could not be seen from reading the code at all. No model caught any of those nine.\nOutside the formal study, I ran a hand-built test on 30 flagged risky changes (two or more warning signs, up to 150 files, user-visible bugs; 29 already reviewed by the bot) documented in one-off/looking-harder.md. One plain AI review wrote down the known bug in 2 of 30. Piling on roughly 25 reviews per change — different prompts, a stronger model, second passes, and narrow checklists — got the pooled count up to 14 of 30.\nThe catch was the pile: around 110 reported problems per pull request. Those reports were mostly real (an agent checked 47 of them on built checkouts and 43 actually reproduced), just problems the project never fixed. Asking a model to pick the three findings per change most likely to hit a user did not separate later-fixed bugs from the rest (12% of its picks were later fixed, against 11% of the reports it passed over). Trying to build and exercise changes in a sandbox caught 0 of 6 by checking stated promises and 0 of 7 by comparing before and after.\nWhat we learned, and where the study stops These numbers come from ten and a half weeks of one unusual repository, and every bug classification is a model’s judgment in hindsight from diffs and pull request text — nothing in the main study was executed or confirmed with a failing test. We cross-checked the 300 November fixes with a second model from a different company (Claude Opus 5.5 alongside gpt-6.2-sol). The two models disagreed sharply on what counts as a bug in the first place — calling 33% versus 11% of November fix commits non-bugs (8% across all 1,202 for gpt-6.2-sol) — yet where both traced a bug to a cause, they named the same commit in 108 of 130 cases, and the structural findings held across both periods.\nWithin those limits, a few practical points stand out (these are my reading of the data, not results proven by the study):\nStop treating every change the same. The unflagged 63% of pull requests carry 0.05 later-fixed bugs per change; slowing them down is unlikely to pay off. The flagged 6.8% carry 1.28 later-fixed bugs per change and are small enough to examine properly.\nTreat automated objections as a stop sign, even when the comment looks off-target. A fifth of changes merged over needs changes or blocked and accounted for 63% of traced bugs. Requiring a second look before merging over a bot objection is the cheapest rule the data suggests.\nDo not confuse tests or extra diff reviews with a safety net. Almost every buggy change arrived with tests, half the bugs were new code that never worked, a third of sampled bugs could not be seen by reading code at all, and 25 pooled AI reviews still missed half of the known bugs while producing a list too long for any maintainer to act on.\nThat leaves an open question. If you can already tell before merge which small slice of changes carries most of the bugs, and reading the diff harder still misses half of them, what actually catches them — tighter module boundaries, explicit specifications, or running changes against adversarial harnesses instead of adding another review prompt?\nReferences and companion repository Companion repository (openclaw-bug-origins)\nREADME.md — all 25 findings, SVG charts, tables, and recomputation commands. PROTOCOL.md — full experimental setup, dataset schema, and reproduction pipeline. CORRECTIONS.md — what changed between the November 300-fix release (published-2026-11) and the full 1,202-fix extension. one-off/looking-harder.md — the informal 30-change review and sandbox tests outside the main study. Related empirical software engineering studies cited in the report\nJ. Śliwerski, T. Zimmermann, A. Zeller, When Do Changes Induce Fixes? (MSR 2005). K. Herzig, S. Just, A. Zeller, It’s Not a Bug, It’s a Feature: How Misclassification Impacts Bug Prediction (ICSE 2013). A. Bacchelli, C. Bird, Expectations, Outcomes, and Challenges of Modern Code Review (ICSE 2013). C. Sadowski, E. Söderberg, L. Church, M. Sipko, A. Bacchelli, Modern Code Review: A Case Study at Google (ICSE-SEIP 2018). ",
+  "wordCount" : "2080",
+  "inLanguage": "en",
+  "datePublished": "2026-11-27T00:00:00Z",
+  "dateModified": "2026-11-27T00:00:00Z",
+  "author":{
+    "@type": "Person",
+    "name": "Miguel Branco"
+  },
+  "mainEntityOfPage": {
+    "@type": "WebPage",
+    "@id": "https://notes.spacebase.org/posts/where-openclaws-bugs-come-from/"
+  },
+  "publisher": {
+    "@type": "Organization",
+    "name": "Miguel Branco's Notes",
+    "logo": {
+      "@type": "ImageObject",
+      "url": "https://notes.spacebase.org/favicon.ico"
+    }
+  }
+}
+</script>
+</head>
+
+<body class="" id="top">
+<script>
+    if (localStorage.getItem("pref-theme") === "dark") {
+        document.body.classList.add('dark');
+    } else if (localStorage.getItem("pref-theme") === "light") {
+        document.body.classList.remove('dark');
+    } else if (window.matchMedia('(prefers-color-scheme: dark)').matches) {
+        document.body.classList.add('dark');
+    }
+</script>
+
+<div class="site-banner" aria-hidden="true">
+    <div class="site-banner-frame">
+        <img src="/images/header-banner.jpg" alt="" width="1344" height="438">
+        <canvas class="site-banner-lights" width="1344" height="438"></canvas>
+    </div>
+</div>
+
+<header class="header">
+    <nav class="nav">
+        <div class="logo">
+            <a class="brand-link" href="https://notes.spacebase.org/" accesskey="h" title="Miguel Branco&#39;s Notes (Alt + H)">
+                <img class="brand-avatar" src="https://github.com/miguelbranco80.png?size=160" alt="" width="28" height="28">
+                <span class="brand-text"><span class="brand-name">Miguel Branco</span><span class="brand-suffix">’s Notes</span></span>
+            </a>
+        </div>
+        <ul id="menu">
+            <li>
+                <a href="https://notes.spacebase.org/posts/"
+                   title="Posts">
+                    <span>Posts</span>
+                </a>
+            </li>
+            <li>
+                <a href="https://notes.spacebase.org/about/"
+                   title="About">
+                    <span>About</span>
+                </a>
+            </li>
+            <li>
+                <a href="https://github.com/miguelbranco80" rel="noopener noreferrer"
+                   title="GitHub">
+                    <span>GitHub</span>
+                </a>
+            </li>
+            <li>
+                <a href="https://x.com/miguelbranco80" rel="noopener noreferrer"
+                   title="X">
+                    <span>X</span>
+                </a>
+            </li>
+            <li>
+                <a href="https://notes.spacebase.org/index.xml"
+                   title="RSS">
+                    <span>RSS</span>
+                </a>
+            </li>
+            <li class="menu-theme-item">
+                <button id="theme-toggle" accesskey="t" title="Toggle theme (Alt + T)" aria-label="Toggle theme">
+                    <svg id="moon" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24"
+                        fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                        stroke-linejoin="round">
+                        <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+                    </svg>
+                    <svg id="sun" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24"
+                        fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                        stroke-linejoin="round">
+                        <circle cx="12" cy="12" r="5"></circle>
+                        <line x1="12" y1="1" x2="12" y2="3"></line>
+                        <line x1="12" y1="21" x2="12" y2="23"></line>
+                        <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+                        <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+                        <line x1="1" y1="12" x2="3" y2="12"></line>
+                        <line x1="21" y1="12" x2="23" y2="12"></line>
+                        <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+                        <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+                    </svg>
+                </button>
+            </li>
+        </ul>
+    </nav>
+</header>
+<main class="main">
+
+<article class="post-single">
+  <header class="post-header">
+    
+    <h1 class="post-title entry-hint-parent">
+      Where OpenClaw&#39;s Bugs Come From
+    </h1>
+    <div class="post-description">
+      Tracing 1,202 merged fixes in openclaw/openclaw back to the changes that caused them — where bugs concentrate, what tests and automated review miss, and why piling on more AI reviews still hits a wall.
+    </div>
+    <div class="post-meta"><span title='2026-11-27 00:00:00 +0000 UTC'>November 27, 2026</span>&nbsp;·&nbsp;10 min&nbsp;·&nbsp;<a class='meta-author-link' href='/about/'>Miguel Branco</a>
+
+</div>
+  </header> <div class="toc">
+    <details >
+        <summary accesskey="c" title="(Alt + C)">
+            <span class="details">Table of Contents</span>
+        </summary>
+
+        <div class="inner"><ul>
+                <li>
+                    <a href="#background-how-the-repository-produces-its-code" aria-label="Background: how the repository produces its code">Background: how the repository produces its code</a></li>
+                <li>
+                    <a href="#where-the-bugs-concentrate" aria-label="Where the bugs concentrate">Where the bugs concentrate</a></li>
+                <li>
+                    <a href="#what-review-caught--and-what-did-not-matter" aria-label="What review caught — and what did not matter">What review caught — and what did not matter</a></li>
+                <li>
+                    <a href="#trying-to-catch-the-bugs-beforehand" aria-label="Trying to catch the bugs beforehand">Trying to catch the bugs beforehand</a></li>
+                <li>
+                    <a href="#what-we-learned-and-where-the-study-stops" aria-label="What we learned, and where the study stops">What we learned, and where the study stops</a></li>
+                <li>
+                    <a href="#references-and-companion-repository" aria-label="References and companion repository">References and companion repository</a>
+                </li>
+            </ul>
+        </div>
+    </details>
+</div>
+
+  <div class="post-content"><blockquote>
+<p><strong>AI authorship notice:</strong> This post summarizes the study, scripts, and data in <a href="https://github.com/miguelbranco80/openclaw-bug-origins"><code>miguelbranco80/openclaw-bug-origins</code></a> (commit <a href="https://github.com/miguelbranco80/openclaw-bug-origins/tree/654afa2d6664a4f775bcac026cd6c008a01054b4"><code>654afa2</code></a>), which was executed and written up with AI coding agents under my direction. It is an informal, independent look at the public <a href="https://github.com/openclaw/openclaw"><code>openclaw/openclaw</code></a> repository between 10 September and 22 November 2026, and is not affiliated with the project. It judges changes, not people. Full tables, charts, methodology, and revisions live in <a href="https://github.com/miguelbranco80/openclaw-bug-origins#readme">the repository README</a>, <a href="https://github.com/miguelbranco80/openclaw-bug-origins/blob/main/PROTOCOL.md"><code>PROTOCOL.md</code></a>, and <a href="https://github.com/miguelbranco80/openclaw-bug-origins/blob/main/CORRECTIONS.md"><code>CORRECTIONS.md</code></a>.</p>
+</blockquote>
+<p>Between 10 September and 22 November 2026, 39,210 commits and 35,826 pull requests landed on <code>openclaw/openclaw</code>’s <code>main</code> branch. Roughly half carried the title <code>fix</code>, and almost none were reviewed by a second person.</p>
+<p>When a codebase moves that fast, it is easy to guess what causes the bugs: missing tests, rushed merges, overloaded maintainers, or outside contributors. To check those guesses against the actual git history, we drew a random sample of 1,202 merged fixes touching product code, had models trace each one back to what it repaired and which earlier change introduced the problem, and compared those bugs against every commit and pull request from the same ten-and-a-half-week window.</p>
+<p>Two things came out clearly. First, you can tell beforehand which small slice of changes carries about half of the bugs, and shipping tests did not protect against them. Second, trying to catch those bugs before merge by piling on more AI reviews only got halfway there, and buried the real bugs under a pile of other findings.</p>
+<h2 id="background-how-the-repository-produces-its-code">Background: how the repository produces its code<a hidden class="anchor" aria-hidden="true" href="#background-how-the-repository-produces-its-code">#</a></h2>
+<p>Before reading any bug rate, it helps to see how commits actually arrive on <code>main</code>, measured directly from git and GitHub with no model judgment involved.</p>
+<p>The repository runs around the clock like a production line. The most active account committed on all 74 days of the period at a median of 290 commits a day, 2.3 minutes apart, pausing for more than six hours only twice. Across all pull requests, <strong>88.8%</strong> were merged by their own author, <strong>1.0%</strong> were reviewed by a second person before merge, and the median pull request stayed open 70 minutes.</p>
+<p>Almost all of the traffic is upkeep rather than new features: 96.6% of commits are not titled <code>feat</code>. Roughly half are titled <code>fix</code>, and 47% of the busiest account&rsquo;s pull requests belong to eight long-running branch-prefix campaigns of 100 or more pull requests each (such as <code>perf-micro</code>, <code>solid2</code>, <code>deslop</code>, and <code>dbasync</code>), backed by standing agent instructions checked into <code>.agents/skills/</code>.</p>
+<p>Only <strong>14%</strong> of the traced bugs (118 of 832) closed an issue filed by someone outside the project. Most fixes are the project going back over its own code rather than answering user reports. Note also that commits carry no agent attribution, so nothing here compares agent-written code against human-written code — it measures a high-velocity, mostly self-merged, bot-reviewed process.</p>
+<h2 id="where-the-bugs-concentrate">Where the bugs concentrate<a hidden class="anchor" aria-hidden="true" href="#where-the-bugs-concentrate">#</a></h2>
+<p>We traced 832 bugs back to a causing change; 505 of those causing commits landed inside the 10 September to 22 November commit list where every change could be counted against the full baseline. Four patterns stood out.</p>
+<p><strong>New code carries most of the bugs, and half were never regressions.</strong> Changes that add at least one new code file account for 13.7% of commits and <strong>69%</strong> of the traced bugs (346 of 505) — 3.18 times the rate of edit-only changes even after holding size, kind of title, and landing time equal. Changes titled <code>feat</code> caused 123.7 bugs per 100 commits, compared with 18 for <code>fix</code> and 8.3 for everything else. Across all 832 traced bugs, 443 were new code that never worked from day one, against 389 regressions that broke working behavior (the second model we checked, Claude Opus 5.5, put that split even higher on November fixes at 105 against 51). Regression tests for old behavior cannot catch code that was wrong on arrival.</p>
+<p><strong>Large changes carry more bugs per change, not per file.</strong> A bug-causing change touched a median of 36 files against 4 for an ordinary commit, and commits over 100 files carried roughly 131 times the bugs per commit of 1-to-5-file commits. Divide by files changed, however, and the rate sits flat between 8.9 and 15.3 bugs per 1,000 files across every size bucket. Big changes carry more bugs because they put more surface area in flight at once, not because each file in them is sloppier.</p>
+<p><strong>Three pre-merge warning signs isolate nearly half the bugs.</strong> Three signals are visible before a pull request merges: the project&rsquo;s review bot (<code>ClawSweeper</code>) objected (<code>needs changes</code> or <code>blocked</code>), the pull request stayed open a day or more, or it touched more than 30 files.</p>
+<table>
+	<thead>
+			<tr>
+					<th>Changes with</th>
+					<th style="text-align: right">Share of changes</th>
+					<th style="text-align: right">Share of traced bugs</th>
+					<th style="text-align: right">Later-fixed bugs per change</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>Two or more signs</td>
+					<td style="text-align: right">6.8%</td>
+					<td style="text-align: right">48%</td>
+					<td style="text-align: right">1.28</td>
+			</tr>
+			<tr>
+					<td>No sign</td>
+					<td style="text-align: right">63%</td>
+					<td style="text-align: right">19%</td>
+					<td style="text-align: right">0.05</td>
+			</tr>
+	</tbody>
+</table>
+<p><strong>Shipping tests or screenshots did not mark safety.</strong> Out of 505 traced bugs, <strong>494</strong> came from changes that also edited test files. The repository&rsquo;s instructions ask for a test with every fix, so tests arrive routinely without catching the bug the change carries. Likewise, among interface changes, pull requests with a screenshot or video carried 3.72 times the bugs at equal size and month — presumably because harder UI changes attract screenshots, not because screenshots hurt.</p>
+<h2 id="what-review-caught--and-what-did-not-matter">What review caught — and what did not matter<a hidden class="anchor" aria-hidden="true" href="#what-review-caught--and-what-did-not-matter">#</a></h2>
+<p>The project relies on an automated review bot rather than a second human reviewer, and its behavior turned up the oddest result in the data.</p>
+<p>Across 645 bug-causing changes the bot reviewed before merge, it named the actual bug in <strong>21</strong> (and raised a related concern without naming the failure in 82). Yet changes merged while the bot said <code>needs changes</code> or <code>blocked</code> — 20.8% of pull requests — carried <strong>3.42 times</strong> the bugs of changes it called <code>ready</code> at equal size and month, accounting for <strong>63%</strong> of traced bugs. In 346 of the 418 objected-and-merged cases, its open complaints were about something unrelated to the bug, such as missing proof. Its verdict marks risk reliably even when its comments point at the wrong thing, whether because messy changes trigger unrelated objections or because risky pull requests are more often pushed past an open review.</p>
+<p>Several common intuitions failed to show up once we compared like with like:</p>
+<ul>
+<li><strong>Individual workload showed no effect.</strong> The busiest account landed 54% of commits and had the same bug rate as everyone else: 17 bugs per 100 commits against 17.4 for all other authors combined. An author&rsquo;s busy days were no worse than their quiet ones. (At the repository level, changes landed on the project&rsquo;s busiest third of days did carry 1.73 times the bugs of its quietest third, and that held after adjusting for kind of work.)</li>
+<li><strong>Occasional contributors were safer.</strong> Authors with 20 commits or fewer carried 0.47 times the bugs of the most active account.</li>
+<li><strong>Fast merges and direct commits looked safe mostly because they are routine.</strong> Pull requests merged within an hour initially showed 0.28 times the bugs of those open a day or more, and straight-to-main commits showed 0.42 times the bugs of pull requests. Once size, landing time, and six kinds of work were held equal, both gaps shrank into ranges that include no difference.</li>
+<li><strong>Shared files carried more bugs, and outside reports waited longer.</strong> Editing files that two or more other authors had changed in the prior two weeks carried 1.67 times the bugs. Outside-reported bugs came from the same kinds of causing change as internal fixes, but took a median of 35.2 days from cause to fix against 17.2 days for fixes with no outside report.</li>
+</ul>
+<h2 id="trying-to-catch-the-bugs-beforehand">Trying to catch the bugs beforehand<a hidden class="anchor" aria-hidden="true" href="#trying-to-catch-the-bugs-beforehand">#</a></h2>
+<p>Knowing which 6.8% of pull requests carry half the bugs is only useful if looking harder at them actually finds the bugs before merge. We checked this two ways, and the outcome was mostly negative.</p>
+<p>Inside the study, we ran a blind review on 30 smaller November bug-causing changes (at most 30 files) that the bot had already reviewed, giving models the repository at merge time with no hint. Two strong models (<code>gpt-6.2-sol</code> and <code>Claude Opus 5.5</code>) together named <strong>10 of 30</strong> known bugs (7 each, overlapping on 4), compared with 2 named by the bot at the time. Most of the other problems they flagged looked real — 17 were later fixed on <code>main</code> by someone else. More tellingly, <strong>9 of the 30</strong> bugs depended on how a browser, database, filesystem, or external tool behaves and could not be seen from reading the code at all. No model caught any of those nine.</p>
+<p>Outside the formal study, I ran a hand-built test on 30 flagged risky changes (two or more warning signs, up to 150 files, user-visible bugs; 29 already reviewed by the bot) documented in <a href="https://github.com/miguelbranco80/openclaw-bug-origins/blob/main/one-off/looking-harder.md"><code>one-off/looking-harder.md</code></a>. One plain AI review wrote down the known bug in <strong>2 of 30</strong>. Piling on roughly <strong>25 reviews per change</strong> — different prompts, a stronger model, second passes, and narrow checklists — got the pooled count up to <strong>14 of 30</strong>.</p>
+<p>The catch was the pile: around <strong>110 reported problems per pull request</strong>. Those reports were mostly real (an agent checked 47 of them on built checkouts and 43 actually reproduced), just problems the project never fixed. Asking a model to pick the three findings per change most likely to hit a user did not separate later-fixed bugs from the rest (12% of its picks were later fixed, against 11% of the reports it passed over). Trying to build and exercise changes in a sandbox caught 0 of 6 by checking stated promises and 0 of 7 by comparing before and after.</p>
+<h2 id="what-we-learned-and-where-the-study-stops">What we learned, and where the study stops<a hidden class="anchor" aria-hidden="true" href="#what-we-learned-and-where-the-study-stops">#</a></h2>
+<p>These numbers come from ten and a half weeks of one unusual repository, and every bug classification is a model&rsquo;s judgment in hindsight from diffs and pull request text — nothing in the main study was executed or confirmed with a failing test. We cross-checked the 300 November fixes with a second model from a different company (<code>Claude Opus 5.5</code> alongside <code>gpt-6.2-sol</code>). The two models disagreed sharply on what counts as a bug in the first place — calling 33% versus 11% of November <code>fix</code> commits non-bugs (8% across all 1,202 for <code>gpt-6.2-sol</code>) — yet where both traced a bug to a cause, they named the same commit in 108 of 130 cases, and the structural findings held across both periods.</p>
+<p>Within those limits, a few practical points stand out (these are my reading of the data, not results proven by the study):</p>
+<p><strong>Stop treating every change the same.</strong> The unflagged 63% of pull requests carry 0.05 later-fixed bugs per change; slowing them down is unlikely to pay off. The flagged 6.8% carry 1.28 later-fixed bugs per change and are small enough to examine properly.</p>
+<p><strong>Treat automated objections as a stop sign, even when the comment looks off-target.</strong> A fifth of changes merged over <code>needs changes</code> or <code>blocked</code> and accounted for 63% of traced bugs. Requiring a second look before merging over a bot objection is the cheapest rule the data suggests.</p>
+<p><strong>Do not confuse tests or extra diff reviews with a safety net.</strong> Almost every buggy change arrived with tests, half the bugs were new code that never worked, a third of sampled bugs could not be seen by reading code at all, and 25 pooled AI reviews still missed half of the known bugs while producing a list too long for any maintainer to act on.</p>
+<p>That leaves an open question. If you can already tell before merge which small slice of changes carries most of the bugs, and reading the diff harder still misses half of them, what actually catches them — tighter module boundaries, explicit specifications, or running changes against adversarial harnesses instead of adding another review prompt?</p>
+<hr>
+<h2 id="references-and-companion-repository">References and companion repository<a hidden class="anchor" aria-hidden="true" href="#references-and-companion-repository">#</a></h2>
+<p><strong>Companion repository (<code>openclaw-bug-origins</code>)</strong></p>
+<ul>
+<li><a href="https://github.com/miguelbranco80/openclaw-bug-origins#readme">README.md</a> — all 25 findings, SVG charts, tables, and recomputation commands.</li>
+<li><a href="https://github.com/miguelbranco80/openclaw-bug-origins/blob/main/PROTOCOL.md">PROTOCOL.md</a> — full experimental setup, dataset schema, and reproduction pipeline.</li>
+<li><a href="https://github.com/miguelbranco80/openclaw-bug-origins/blob/main/CORRECTIONS.md">CORRECTIONS.md</a> — what changed between the November 300-fix release (<code>published-2026-11</code>) and the full 1,202-fix extension.</li>
+<li><a href="https://github.com/miguelbranco80/openclaw-bug-origins/blob/main/one-off/looking-harder.md">one-off/looking-harder.md</a> — the informal 30-change review and sandbox tests outside the main study.</li>
+</ul>
+<p><strong>Related empirical software engineering studies cited in the report</strong></p>
+<ul>
+<li>J. Śliwerski, T. Zimmermann, A. Zeller, <a href="https://www.st.cs.uni-saarland.de/papers/msr2005/msr2005.pdf"><em>When Do Changes Induce Fixes?</em></a> (MSR 2005).</li>
+<li>K. Herzig, S. Just, A. Zeller, <a href="https://www.st.cs.uni-saarland.de/publications/files/herzig-icse-2013.pdf"><em>It&rsquo;s Not a Bug, It&rsquo;s a Feature: How Misclassification Impacts Bug Prediction</em></a> (ICSE 2013).</li>
+<li>A. Bacchelli, C. Bird, <a href="https://www.microsoft.com/en-us/research/?p=164195"><em>Expectations, Outcomes, and Challenges of Modern Code Review</em></a> (ICSE 2013).</li>
+<li>C. Sadowski, E. Söderberg, L. Church, M. Sipko, A. Bacchelli, <a href="https://research.google/pubs/pub47025/"><em>Modern Code Review: A Case Study at Google</em></a> (ICSE-SEIP 2018).</li>
+</ul>
+
+
+  </div>
+
+  <footer class="post-footer">
+    <aside class="author-card" aria-label="About the author">
+      <img class="author-card-avatar" src="https://github.com/miguelbranco80.png?size=160" alt="Miguel Branco" width="48" height="48" loading="lazy">
+      <div class="author-card-body">
+        <p class="author-card-name">Written by <a href="/about/">Miguel Branco</a></p>
+        <p class="author-card-bio">Systems engineer and co-founder of RAW Labs in Geneva. Previously database systems at EPFL and distributed data management at CERN.</p>
+        <p class="author-card-links">
+          <a href="https://github.com/miguelbranco80" rel="noopener noreferrer">GitHub</a>
+          <span>·</span>
+          <a href="https://x.com/miguelbranco80" rel="noopener noreferrer">X</a>
+          <span>·</span>
+          <a href="https://linkedin.com/in/miguelbranco80" rel="noopener noreferrer">LinkedIn</a>
+          <span>·</span>
+          <a href="/about/">About</a>
+          <span>·</span>
+          <a href="/index.xml">RSS</a>
+        </p>
+      </div>
+    </aside>
+<nav class="paginav">
+  <a class="prev" href="https://notes.spacebase.org/posts/verification-oriented-systems-engineering-with-coding-agents/">
+    <span class="title">« Prev</span>
+    <br>
+    <span>Verification-Oriented Systems Engineering with Coding Agents</span>
+  </a>
+  <a class="next" href="https://notes.spacebase.org/posts/can-llm-authored-durable-code-compete-with-workflow-engines/">
+    <span class="title">Next »</span>
+    <br>
+    <span>Can LLM-Authored Durable Code Compete with Workflow Engines?</span>
+  </a>
+</nav>
+
+  </footer>
+</article>
+    </main>
+    
+<footer class="footer">
+    <span>&copy; 2026 <a href="/about/">Miguel Branco</a></span>
+    <span> · </span>
+    <a href="https://github.com/miguelbranco80" rel="noopener noreferrer">GitHub</a>
+    <span> · </span>
+    <a href="https://x.com/miguelbranco80" rel="noopener noreferrer">X</a>
+    <span> · </span>
+    <a href="https://linkedin.com/in/miguelbranco80" rel="noopener noreferrer">LinkedIn</a>
+    <span> · </span>
+    <a href="/index.xml">RSS</a>
+</footer>
+<a href="#top" aria-label="go to top" title="Go to Top (Alt + G)" class="top-link" id="top-link" accesskey="g">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 12 6" fill="currentColor">
+        <path d="M12 6H0l6-6z" />
+    </svg>
+</a>
+<script defer crossorigin="anonymous" src="/js/porto-night.min.5be4038e613f790534d1684de330fa7de03e156f79a7f194f7b52e41c07ec5b9.js" integrity="sha256-W&#43;QDjmE/eQU00WhN4zD6feA&#43;FW95p/GU97UuQcB&#43;xbk="></script>
+
+
+<script>
+    let menu = document.getElementById('menu')
+    if (menu) {
+        menu.scrollLeft = localStorage.getItem("menu-scroll-position");
+        menu.onscroll = function () {
+            localStorage.setItem("menu-scroll-position", menu.scrollLeft);
+        }
+    }
+
+    document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+        anchor.addEventListener("click", function (e) {
+            e.preventDefault();
+            var id = this.getAttribute("href").substr(1);
+            if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+                document.querySelector(`[id='${decodeURIComponent(id)}']`).scrollIntoView({
+                    behavior: "smooth"
+                });
+            } else {
+                document.querySelector(`[id='${decodeURIComponent(id)}']`).scrollIntoView();
+            }
+            if (id === "top") {
+                history.replaceState(null, null, " ");
+            } else {
+                history.pushState(null, null, `#${id}`);
+            }
+        });
+    });
+</script>
+<script>
+    var mybutton = document.getElementById("top-link");
+    window.onscroll = function () {
+        if (document.body.scrollTop > 800 || document.documentElement.scrollTop > 800) {
+            mybutton.style.visibility = "visible";
+            mybutton.style.opacity = "1";
+        } else {
+            mybutton.style.visibility = "hidden";
+            mybutton.style.opacity = "0";
+        }
+    };
+</script>
+<script>
+    document.getElementById("theme-toggle").addEventListener("click", () => {
+        if (document.body.className.includes("dark")) {
+            document.body.classList.remove('dark');
+            localStorage.setItem("pref-theme", 'light');
+        } else {
+            document.body.classList.add('dark');
+            localStorage.setItem("pref-theme", 'dark');
+        }
+    })
+</script>
+<script>
+    document.querySelectorAll('pre > code').forEach((codeblock) => {
+        const container = codeblock.parentNode.parentNode;
+        const copybutton = document.createElement('button');
+        copybutton.classList.add('copy-code');
+        copybutton.innerHTML = 'copy';
+        function copyingDone() {
+            copybutton.innerHTML = 'copied!';
+            setTimeout(() => { copybutton.innerHTML = 'copy'; }, 2000);
+        }
+        copybutton.addEventListener('click', () => {
+            if ('clipboard' in navigator) {
+                navigator.clipboard.writeText(codeblock.textContent);
+                copyingDone();
+            }
+        });
+        if (container.classList.contains("highlight")) {
+            container.appendChild(copybutton);
+        } else {
+            codeblock.parentNode.appendChild(copybutton);
+        }
+    });
+</script>
+</body>
+
+</html>
