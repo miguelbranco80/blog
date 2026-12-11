@@ -43,6 +43,8 @@ Packaging stays equally bare-bones. Packages are private by default and resolve 
 
 Across 650 commits between 17 and 28 July, Codex built the C++ bootstrap compiler (linked directly against LLVM 22 in process), the core library, a handful of test programs, Tetris, a raylib Asteroids port, and `draftide` — a mostly-Draft terminal IDE modeled on classic blue Turbo Pascal/C environments that works over SSH with editing, semantic navigation, Build/Run, and experimental comment-driven code generation.
 
+{{< figure src="/images/draft/asteroids.png" alt="Draft Asteroids vector game rendered through raylib" caption="Draft Asteroids: a fixed-step Draft simulation linked against vendored raylib 6.0 through C interop." align="center" >}}
+
 Once real programs existed, the compiler stopped being theoretical and started getting fun to push. Early passes were broad and slow on larger examples. Profiling them gave me concrete complaints to feed back in, and Codex replaced those passes with a single demand-driven [semantic work graph](https://github.com/miguelbranco80/draft/blob/main/docs/implementation/semantic-work-graph.md): eager discovery, demand-driven completion, parallel ready sets with deterministic publication (checked for byte-identical output between one and four workers), and package-level ThinLTO at `-O2`.
 
 On an Apple Silicon Mac, with no persistent compiler cache involved:
@@ -86,6 +88,8 @@ decode :: proc(input: []u8) -> Packet {
 ```
 
 When resolved, Codex generates the wire fields and decoder body, and the compiler checks the resulting Draft source like any handwritten file — including the return type and the transitive `deny` block wrapping it. Accepted generated source is pinned so normal builds never call a model, and ordinary handwritten Draft, `docs`, and `deny` do not require Codex at all.
+
+{{< figure src="/images/draft/draftide.png" alt="DraftIDE blue terminal IDE editing examples/tetris/game.draft with the Compile menu open" caption="DraftIDE running in a terminal on examples/tetris/game.draft, with the Compile menu showing explicit Expand Agent Comment, Resolve Synthesis, and Judge Claims actions." align="center" >}}
 
 Is all of this sane? Maybe not — which is half the point of a summer evening experiment. Even so, putting an agent inside a typed, compiler-checked hole feels much cleaner than asking a chat session to edit arbitrary files and hoping nothing slipped a heap allocation three calls down.
 
