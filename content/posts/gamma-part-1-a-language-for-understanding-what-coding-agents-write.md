@@ -70,20 +70,9 @@ A literal kitchen-sink fusion of Erlang, Rust, OCaml, Koka, Austral, TLA+, and L
 3. **Static proofs vs. live `v1 → v2` upgrades.** Provers excel inside one frozen version of a program; durable services suspend on `v1` and wake up days later on `v2` with old timers and in-flight replies still arriving.
 4. **Proved pure core vs. effectful shell and distributed reality.** As Marc Brooker's [Part II post-mortem](https://www.brooker.co.za/blog/2026/12/08/incorrectness.html) and our Dafny experiment showed, proving the pure core still leaves timeouts, cancellation, error mapping, and `wake()` exposed unless you shrink the shell by generating the runner mechanically — and pretending a bank transfer looks like a local function call hides `UncertainCrash`.
 
-## How we tested these bets (and what got thrown out)
-
-One thing coding agents genuinely change for PL work is the cost of falsifying bad ideas. Instead of debating designs on paper for months, I used agents as a research lab: keeping a dated journal of dead ends, pitting a cold second agent (Codex) against drafts and compilers built by the first (Gemini) to hunt for flaws with deliberate mutations, and running every language bet against a strict control — idiomatic, exhaustive TypeScript on the **exact same** transactional SQLite runtime. If a disciplined library catches the same bugs at comparable edit cost, the rule is simple: keep the library and drop the language.
-
-That adversarial loop killed bad assumptions fast — both before code existed (exposing crash windows between SQLite commits and outbound network calls, premature cancellation before child work drained, and retry caps that double-paid after an outage outlived a bank's idempotency window) and after tests were green (catching a linear-type leak hidden inside a pattern match and a TLA+ codegen bug where flipping `>=` to `<` produced a byte-identical model).
-
-Out of that back-and-forth, four concrete architectural decisions settled what Gamma is today:
-
-- **Standalone language, not a TypeScript DSL.** We seriously considered wrapping Gamma as an embedded library or macro layer inside TypeScript. The problem is structural: host-language hacks in TypeScript cannot forbid `Date.now()`, `fetch`, or dropped obligations cleanly. Gamma stays a small standalone language with typed TypeScript bindings and CI tooling, callable from an existing app or run as the main service.
-- **Explicit crash physics, atomic outbox, and derived `wake()`.** Nothing runs continuously inside a Gamma machine. It is passive state paused in SQLite that wakes when an event or external reply arrives, commits the next state and outbound commands in one SQLite transaction, and goes back to sleep. Every external call declares a timeout and forces handling `TimedOut` and `UncertainCrash` (unless marked `readonly`), abandoning live work forces an explicit durable `Draining` state, and host `wake()` is derived mechanically from persisted state so it cannot drift from recovery logic.
-- **State machines *and* sequential tasks over one core.** We compared explicit statecharts (clean for reactive multiplexers like batching writers and schedulers, verbose for multi-step workflows) against direct-style `await` (clean for sequential steps, awkward for overlapping events and live upgrades). Gamma supports both — `machine` for reactive protocols and `task` with named `await ... as Checkpoint` states for sequential work — lowering both through one decision representation and runtime.
-- **Single-source compilation, with the policy kept outside.** One `.gamma` source compiles into executable TypeScript, a TLA+ model checked by TLC in CI (including validating real SQLite traces back against the model), and targeted Lean 4 obligations for arithmetic and path bounds. Crucially, safety invariants and liveness checks live in a separate owner-controlled policy file so an agent refactoring the implementation cannot silently weaken its own spec.
-
 ## What Gamma looks like in code
+
+Nothing runs continuously inside a Gamma machine. It is passive state paused in SQLite that wakes when an event or external reply arrives, commits the next state and outbound commands in one atomic transaction, and goes back to sleep.
 
 ```text
 program.gamma (types, pure functions, external calls, machine or task, migrations)
@@ -168,18 +157,30 @@ contract {
 
 Both halves matter. The `invariant` tells TLC to reject any path that queues another `Bank.pay` after an uncertain result. The `witness` demands at least one reachable path that actually recovers a receipt after a crash — because a broken refactor that refuses every payment satisfies every safety invariant effortlessly.
 
-## Early days, and where the models already broke
+## How we tested these bets (and what got thrown out)
 
-Five days in, Gamma compiles in milliseconds, runs TLC and Lean in CI, and has been tested across payments, a competing Git publisher, small apps agents wrote from the docs alone, and parts of Pi Durable. We are still nowhere near claiming that a standalone language beats a disciplined TypeScript or Rust library in day-to-day maintenance.
+One thing coding agents genuinely change for PL work is the cost of falsifying bad ideas. Instead of debating designs on paper for months, I used agents as a research lab: keeping a dated journal of dead ends, pitting a cold second agent (Codex) against drafts and compilers built by the first (Gemini) to hunt for flaws with deliberate mutations, and running every language bet against a strict control — idiomatic, exhaustive TypeScript on the **exact same** transactional SQLite runtime. If a disciplined library catches the same bugs at comparable edit cost, the rule is simple: keep the library and drop the language.
 
-In fact, the sharpest results so far are two opposite ways our single-source verification failed once we put it under real experiments:
+That adversarial loop killed bad assumptions fast — both before code existed (crash windows between SQLite commits and network sends, cancelling before child work drained, and retry caps that double-paid after an outage outlived a bank's idempotency window) and after tests were green (a linear-type leak hidden inside a pattern match, and a TLA+ codegen bug where flipping `>=` to `<` produced a byte-identical model).
 
-- **Changing the program without changing the model.** In a parallel-check payout workflow, changing one argument so our mock compliance service checked `1` while the bank paid `100` passed every test and generated a **byte-identical TLA+ model**, because our compiler had tracked *whether* compliance ran while discarding *what amount* it checked.
-- **Changing the model without changing the program.** In a five-release pilot where fresh agents maintained the same app in Gamma and TypeScript, extracting a completely harmless one-line helper function broke the generated TLA+ model in all three Gamma runs — and on the fifth release, all three agents working on Gamma quietly bypassed Gamma and wrote the new feature in the TypeScript wrapper instead.
+Three architectural decisions survived that filter:
+
+- **Standalone language, not a TypeScript DSL.** TypeScript cannot cleanly forbid `Date.now()`, `fetch`, or silently dropped obligations. Gamma stays small and standalone, compiling to typed TypeScript bindings you can call from an existing app or run as the main service.
+- **Both state machines and sequential `task`s.** Explicit `machine` blocks fit reactive protocols with overlapping events like schedulers and batching writers. Sequential `task` blocks let you write `await` with named checkpoints for straight-line workflows, compiling down to the same state machine and SQLite runner.
+- **Separate policies and derived liveness.** Keeping invariants and witnesses outside the implementation stops a refactoring agent from weakening its own spec. Deriving host `wake()` mechanically from stored state keeps recovery from drifting out of sync.
+
+## What already works — and where the models broke
+
+Five days in, Gamma compiles in milliseconds, runs TLC and Lean in CI, and has been tested across payments, a competing Git publisher, small apps agents wrote from the docs alone, and parts of Pi Durable. On concrete agent-editing bugs, it already catches things before execution that strict TypeScript lets straight through: dropping a live parallel check on cancellation or failure, forging or modifying an approval token across modules, passing invalid amounts across the host boundary, blind crash-retries that double-debit, and retry loops that exceed their bound across all paths.
+
+Even so, we are nowhere near declaring that a standalone language beats a disciplined TypeScript or Rust library in everyday maintenance. Two opposite failures during testing exposed the limits of naive single-source verification — and drove the most interesting fixes in the repo:
+
+- **Changing the program without changing the model.** In a parallel-check payout workflow, changing one argument so our mock compliance service checked `1` while the bank paid `100` passed every test and generated a **byte-identical TLA+ model**, because our exporter tracked *whether* compliance ran while discarding *what amount* it checked. That pushed us to add executable `enforce` rules checked statically at send sites and before SQLite dispatch, plus recipient-side audits.
+- **Changing the model without changing the program.** In a five-release pilot where fresh agents maintained the same app in Gamma and TypeScript, extracting a completely harmless one-line helper function broke the generated TLA+ model in all three Gamma runs — and on the fifth release, all three agents working on Gamma bypassed it and wrote the new feature in the TypeScript wrapper instead. That pushed us to unify both backends on a single shared decision representation and validate the exported graphs themselves.
 
 **Part 2** will walk through those controlled experiments in detail — the `1 vs. 100` attribution study, the five-release maintenance comparison against TypeScript, porting pieces of Pi Durable into Gamma, and the rabbit hole of verifying the verifier itself.
 
-Right now, Gamma is mostly a research instrument for one stubborn question: when a coding agent tells you it refactored a stateful service without breaking anything, which parts of that claim belong in the type checker, which belong in a model checker or theorem prover, and which *must* stay completely independent of the compiler so a single bug cannot bless both the code and the check?
+What feels genuinely established already is that you can move a surprising amount of crash recovery, obligation tracking, and protocol checking into a small compiler and CI pipeline. What remains wide open is where the compiler should stop — and which checks *must* stay completely independent of it so a single bug cannot bless both the code and the proof.
 
 ---
 
