@@ -4,10 +4,17 @@
     <title>Miguel Branco&#39;s Notes</title>
     <link>https://notes.spacebase.org/</link>
     <description>Recent content on Miguel Branco&#39;s Notes</description>
-    <generator>Hugo -- 0.172.0</generator>
+    <generator>Hugo -- 0.172.3</generator>
     <language>en-us</language>
-    <lastBuildDate>Wed, 09 Dec 2026 00:00:00 +0000</lastBuildDate>
+    <lastBuildDate>Tue, 15 Dec 2026 00:00:00 +0000</lastBuildDate>
     <atom:link href="https://notes.spacebase.org/index.xml" rel="self" type="application/rss+xml" />
+    <item>
+      <title>Gamma, Part 1: A Language for Understanding What Coding Agents Write</title>
+      <link>https://notes.spacebase.org/posts/gamma-part-1-a-language-for-understanding-what-coding-agents-write/</link>
+      <pubDate>Tue, 15 Dec 2026 00:00:00 +0000</pubDate>
+      <guid>https://notes.spacebase.org/posts/gamma-part-1-a-language-for-understanding-what-coding-agents-write/</guid>
+      <description>Why I started designing an experimental language not for AI agents to write, but for humans to read and verify what agents wrote — the PL research behind Gamma, the design bets we kept and threw out, and what it looks like five days in.</description>
+    </item>
     <item>
       <title>Verification-Oriented Systems Engineering with Coding Agents</title>
       <link>https://notes.spacebase.org/posts/verification-oriented-systems-engineering-with-coding-agents/</link>

@@ -1,0 +1,541 @@
+<!DOCTYPE html>
+<html lang="en" dir="auto">
+
+<head><meta charset="utf-8">
+<meta http-equiv="X-UA-Compatible" content="IE=edge">
+<meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
+<meta name="robots" content="index, follow">
+<title>Gamma, Part 1: A Language for Understanding What Coding Agents Write | Miguel Branco&#39;s Notes</title>
+<meta name="keywords" content="">
+<meta name="description" content="Why I started designing an experimental language not for AI agents to write, but for humans to read and verify what agents wrote — the PL research behind Gamma, the design bets we kept and threw out, and what it looks like five days in.">
+<meta name="author" content="Miguel Branco">
+<link rel="canonical" href="https://notes.spacebase.org/posts/gamma-part-1-a-language-for-understanding-what-coding-agents-write/">
+<link crossorigin="anonymous" href="/assets/css/stylesheet.a3474c732410a6913d98de493d23b13bad2ff112146802d64ab675631301c2da.css" integrity="sha256-o0dMcyQQppE9mN5JPSOxO60v8RIUaALWSrZ1YxMBwto=" rel="preload stylesheet" as="style">
+<link rel="icon" href="https://notes.spacebase.org/favicon.ico">
+<link rel="icon" type="image/png" sizes="16x16" href="https://notes.spacebase.org/favicon-16x16.png">
+<link rel="icon" type="image/png" sizes="32x32" href="https://notes.spacebase.org/favicon-32x32.png">
+<link rel="apple-touch-icon" href="https://notes.spacebase.org/apple-touch-icon.png">
+<link rel="mask-icon" href="https://notes.spacebase.org/safari-pinned-tab.svg">
+<meta name="theme-color" content="#2e2e33">
+<meta name="msapplication-TileColor" content="#2e2e33">
+<link rel="alternate" hreflang="en" href="https://notes.spacebase.org/posts/gamma-part-1-a-language-for-understanding-what-coding-agents-write/">
+<noscript>
+    <style>
+        #theme-toggle,
+        .top-link {
+            display: none;
+        }
+
+    </style>
+    <style>
+        @media (prefers-color-scheme: dark) {
+            :root {
+                --theme: rgb(29, 30, 32);
+                --entry: rgb(46, 46, 51);
+                --primary: rgb(218, 218, 219);
+                --secondary: rgb(155, 156, 157);
+                --tertiary: rgb(65, 66, 68);
+                --content: rgb(196, 196, 197);
+                --code-block-bg: rgb(46, 46, 51);
+                --code-bg: rgb(55, 56, 62);
+                --border: rgb(51, 51, 51);
+            }
+
+            .list {
+                background: var(--theme);
+            }
+
+            .list:not(.dark)::-webkit-scrollbar-track {
+                background: 0 0;
+            }
+
+            .list:not(.dark)::-webkit-scrollbar-thumb {
+                border-color: var(--theme);
+            }
+        }
+
+    </style>
+</noscript><script defer src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "ba0363cc644f41eda2ace0d78e742f89"}'></script>
+<meta property="og:url" content="https://notes.spacebase.org/posts/gamma-part-1-a-language-for-understanding-what-coding-agents-write/">
+  <meta property="og:site_name" content="Miguel Branco&#39;s Notes">
+  <meta property="og:title" content="Gamma, Part 1: A Language for Understanding What Coding Agents Write">
+  <meta property="og:description" content="Why I started designing an experimental language not for AI agents to write, but for humans to read and verify what agents wrote — the PL research behind Gamma, the design bets we kept and threw out, and what it looks like five days in.">
+  <meta property="og:locale" content="en-us">
+  <meta property="og:type" content="article">
+    <meta property="article:section" content="posts">
+    <meta property="article:published_time" content="2026-12-15T00:00:00+00:00">
+    <meta property="article:modified_time" content="2026-12-15T00:00:00+00:00">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="Gamma, Part 1: A Language for Understanding What Coding Agents Write">
+<meta name="twitter:description" content="Why I started designing an experimental language not for AI agents to write, but for humans to read and verify what agents wrote — the PL research behind Gamma, the design bets we kept and threw out, and what it looks like five days in.">
+
+
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    {
+      "@type": "ListItem",
+      "position":  1 ,
+      "name": "Posts",
+      "item": "https://notes.spacebase.org/posts/"
+    }, 
+    {
+      "@type": "ListItem",
+      "position":  2 ,
+      "name": "Gamma, Part 1: A Language for Understanding What Coding Agents Write",
+      "item": "https://notes.spacebase.org/posts/gamma-part-1-a-language-for-understanding-what-coding-agents-write/"
+    }
+  ]
+}
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BlogPosting",
+  "headline": "Gamma, Part 1: A Language for Understanding What Coding Agents Write",
+  "name": "Gamma, Part 1: A Language for Understanding What Coding Agents Write",
+  "description": "Why I started designing an experimental language not for AI agents to write, but for humans to read and verify what agents wrote — the PL research behind Gamma, the design bets we kept and threw out, and what it looks like five days in.",
+  "keywords": [
+    
+  ],
+  "articleBody": " AI authorship notice: This post, along with the studies, compiler, runtime, and experiments in miguelbranco80/gamma (commit 5840f0e), was produced with AI coding agents under my direction over five days in December 2026. All examples run locally against simulated services and SQLite databases. Full studies, journal notes, and runnable tests live in the repository.\nLately everyone seems to be designing a programming language for AI agents. The funny part is that coding agents are perfectly happy with TypeScript, Python, and Rust. We are the ones struggling to keep up.\nWhen an agent writes or refactors a stateful service, I can ask it to explain what it did. The explanation is usually clear and convincing. Then I ask whether what it just told me is actually true across crashes, retries, timeouts, and next week’s rewrite — and suddenly we are in a much longer conversation. Gamma (miguelbranco80/gamma, named after the Euler–Mascheroni constant γ) is an early experiment in moving part of that conversation into the compiler, TLA+, and Lean. Not a language for agents to write faster, but a language for us to understand what agents wrote and prove what the hell it actually does.\nYes, this is already my second programming language this year. Draft was a summer evening toy pushing how far a model could go on a native LLVM compiler. Gamma picks up directly where my Pi Durable verification post left off: what happens when you stop trying to bolt formal methods onto brownfield TypeScript and instead design the language around verification and crash recovery from the start?\nIt is very early days — five days of work, still moving fast, and still an open question whether a standalone language earns its keep over a good library. Because there is too much material for one post, I am splitting it into parts. Part 1 covers the underlying problem, the programming-language research behind Gamma, the design bets we kept (and threw out), and what the language looks like right now. Part 2 will walk through the actual experiments — including the places where both the compiler and the formal models fooled us.\nFive contracts mainstream compilers cannot see In our Pi Durable study, every real bug lived at a seam — deferred edits meeting storage rejections, crash-reopen bookkeeping meeting a host wake() call — never inside an isolated algorithm. Proving a pure core in Dafny left the thin async TypeScript wrapper exposed to four out of four planted shell bugs, brownfield TypeScript hit verifier walls immediately, and out-of-band specs rotted.\nWhen coding agents make producing features cheap, software does not decay because individual functions are hard to write. It decays because five contracts live only in prose and convention, invisible to mainstream compilers:\nAliasing and state invariants: who can mutate what, and what stays untouched across a transition. Effect and failure physics: what is pure, what commits locally to disk, and what fires a non-recoverable external call that can time out or crash after the remote side acted and before your database recorded the reply. Unfinished obligations and liveness: which child tasks, timers, or in-flight requests must finish or drain before a scope exits, and whether the host knows it must stay awake to recover them. Protocol behavior across time and upgrades: deadlocks, retries, and waking up work paused on Tuesday under v1 after deploying v2 on Friday. Module firewalls and independent intent: stopping an agent editing one file from forging an approval owned by another, or quietly weakening a check to make CI pass. An agent can satisfy strict TypeScript and a green unit-test suite while quietly violating all five.\nMining forty years of PL — and where the ideas collide Before inventing syntax, we mapped thirteen languages and runtimes (plus older landmarks like Haskell, Pony, Ada/SPARK, CompCert, and Session Types) by which of those five contracts each one enforces — and what still leaks out.\nRust’s accidental gift to formal verification For forty years, verifying real imperative code (C, Java, TypeScript) ran straight into heap aliasing:\na.x = 1; b.x = 2; // Is a.x still 1? Without a global heap model and heavy separation logic, a prover cannot answer that question because a and b might point to the same memory. Rust’s borrow checker banned aliased mutation (\u0026T shared immutable, or \u0026mut T exclusive mutable) to eliminate memory bugs — and accidentally broke that forty-year verification wall.\nExclusive \u0026mut references give provers two huge gifts. First, in-place mutation becomes mathematically isomorphic to a pure functional state transition, which is how Aeneas translates mutable Rust into Lean 4 without a heap model. Second, frame conditions (“everything else stayed untouched”) become free, which makes erased SMT contracts in Verus practical on real systems code.\nWhere Rust stops short for durable control planes is linearity and effects. Rust’s types are affine: they stop you using a resource twice, not forgetting it at zero times — so dropping a Future or child handle at .await compiles cleanly, leaving half-finished work behind. And Rust has no effect system, so any function can still read the wall clock or hit the network behind your back.\nThe rest of the map Different smaller traditions each solved one of the remaining pieces:\nStrict linear types (Austral, Idris 2) enforce exact-once consumption: if starting a child job returns a linear handle, the program will not compile until every branch — including errors, timeouts, and cancellations — explicitly settles or transfers it. Module firewalls (OCaml / OxCaml) use .mli signatures and abstract opaque types so only the validating module can construct an ApprovalToken, blocking any other file from forging one. Static algebraic effects (Koka) put clocks, I/O, and exceptions into the type signature, making pure logic genuinely pure and swapping real I/O for a deterministic fault simulator trivial. Fault containment and live upgrades (Erlang/OTP, Unison) tackle the operational reality static provers tend to ignore: machines die mid-flight, and suspended computations outlive the code version that started them. Protocol modeling and proofs (TLA+, P, Reliable State Machines, Lean 4) sit one layer above types. Types check local structural rules on every save. TLA+ checks global interleavings, deadlocks, and temporal liveness (“an interrupted payment eventually resolves”) and can validate real runtime traces back against the spec. Microsoft’s Reliable State Machines pairs state transitions with a durable transactional inbox/outbox so crash recovery is handled once at the runtime boundary. Lean proves unbounded arithmetic and path bounds where finite model checking stops. Two recent languages — ETAS (effect-typed agent policies with static action traces) and Nulang (fusing supervised actors, Pony linear capabilities, algebraic effects, and durable persistence) — are already exploring nearby ground. Reading them early helped clarify what was genuinely open versus already tried.\nFour real collisions A literal kitchen-sink fusion of Erlang, Rust, OCaml, Koka, Austral, TLA+, and Lean collapses under its own weight because their core bets pull against each other:\nLinearity vs. ergonomics. Making every value strictly linear turns everyday code into ceremony. Keeping ordinary data plain and immutable while making only protocol obligations (ChildHandle, in-flight checks) linear looked like the narrow middle ground worth testing. Dependent types vs. human readability. We actually sketched a dependent-type / Quantitative Type Theory redesign to bind approvals, amounts, and deadlines statically in the types. It produced signatures like retry(1 p: P(Waiting(o, n, wake)), t: Instant, 0 due: wake \u003c= t, 0 fresh: t \u003c o.cutoff) -\u003e Move(...). Staring at that made the verdict obvious: if a human cannot read it, a language built to understand agent code has already lost. Static proofs vs. live v1 → v2 upgrades. Provers excel inside one frozen version of a program; durable services suspend on v1 and wake up days later on v2 with old timers and in-flight replies still arriving. Proved pure core vs. effectful shell and distributed reality. As Marc Brooker’s Part II post-mortem and our Dafny experiment showed, proving the pure core still leaves timeouts, cancellation, error mapping, and wake() exposed unless you shrink the shell by generating the runner mechanically — and pretending a bank transfer looks like a local function call hides UncertainCrash. How we tested these bets (and what got thrown out) One thing coding agents genuinely change for PL work is the cost of falsifying bad ideas. Instead of debating designs on paper for months, I used agents as a research lab: keeping a dated journal of dead ends, pitting a cold second agent (Codex) against drafts and compilers built by the first (Gemini) to hunt for flaws with deliberate mutations, and running every language bet against a strict control — idiomatic, exhaustive TypeScript on the exact same transactional SQLite runtime. If a disciplined library catches the same bugs at comparable edit cost, the rule is simple: keep the library and drop the language.\nThat adversarial loop killed bad assumptions fast — both before code existed (exposing crash windows between SQLite commits and outbound network calls, premature cancellation before child work drained, and retry caps that double-paid after an outage outlived a bank’s idempotency window) and after tests were green (catching a linear-type leak hidden inside a pattern match and a TLA+ codegen bug where flipping \u003e= to \u003c produced a byte-identical model).\nOut of that back-and-forth, four concrete architectural decisions settled what Gamma is today:\nStandalone language, not a TypeScript DSL. We seriously considered wrapping Gamma as an embedded library or macro layer inside TypeScript. The problem is structural: host-language hacks in TypeScript cannot forbid Date.now(), fetch, or dropped obligations cleanly. Gamma stays a small standalone language with typed TypeScript bindings and CI tooling, callable from an existing app or run as the main service. Explicit crash physics, atomic outbox, and derived wake(). Nothing runs continuously inside a Gamma machine. It is passive state paused in SQLite that wakes when an event or external reply arrives, commits the next state and outbound commands in one SQLite transaction, and goes back to sleep. Every external call declares a timeout and forces handling TimedOut and UncertainCrash (unless marked readonly), abandoning live work forces an explicit durable Draining state, and host wake() is derived mechanically from persisted state so it cannot drift from recovery logic. State machines and sequential tasks over one core. We compared explicit statecharts (clean for reactive multiplexers like batching writers and schedulers, verbose for multi-step workflows) against direct-style await (clean for sequential steps, awkward for overlapping events and live upgrades). Gamma supports both — machine for reactive protocols and task with named await ... as Checkpoint states for sequential work — lowering both through one decision representation and runtime. Single-source compilation, with the policy kept outside. One .gamma source compiles into executable TypeScript, a TLA+ model checked by TLC in CI (including validating real SQLite traces back against the model), and targeted Lean 4 obligations for arithmetic and path bounds. Crucially, safety invariants and liveness checks live in a separate owner-controlled policy file so an agent refactoring the implementation cannot silently weaken its own spec. What Gamma looks like in code program.gamma (types, pure functions, external calls, machine or task, migrations) │ ├──► gamma check (types, refinements, linear handles, sealed modules, upgrades) ├──► gamma build ──► typed TypeScript + SQLite outbox runtime \u0026 derived wake() ├──► gamma tla ──► TLA+ model + TLC in CI (safety, liveness, trace validation) └──► gamma lean ──► Lean 4 checks (arithmetic \u0026 path bounds beyond finite TLC) Here is the smallest complete runnable example from the repo — a payment worker that dies after a bank debit commits and before saving the receipt:\nmodule Payout version 1 type Cents = Int where self \u003e 0 external Bank { send pay(id: String, cents: Cents, timeout: Duration) -\u003e Posted(String) | TimedOut | UncertainCrash send readonly lookup(id: String, timeout: Duration) -\u003e Found(String) | Missing | TimedOut } states v1 { Paying Checking terminal Paid(String) terminal NeedsReview } machine Payout(id: String, cents: Cents) uses Bank { init() =\u003e { send Bank.pay(id, cents, timeout: 5s) enter Paying } state Paying { on Bank.pay::Posted(receipt) =\u003e { enter Paid(receipt) } on Bank.pay::{TimedOut | UncertainCrash} =\u003e { send Bank.lookup(id, timeout: 5s) enter Checking } } state Checking { on Bank.lookup::Found(receipt) =\u003e { enter Paid(receipt) } on Bank.lookup::{Missing | TimedOut} =\u003e { enter NeedsReview } } } Edit Paying so UncertainCrash blindly sends Bank.pay again instead of calling Bank.lookup, and the program still type-checks. A test that checks only whether the workflow finishes in Paid passes both versions — except one debits $42 and the other debits $84.\nTo catch that before it ships, the owner keeps a short policy separate from the implementation:\ncontract { invariant no_blind_retry: always ( (seen(Bank.pay::UncertainCrash) || seen(Bank.pay::TimedOut)) ==\u003e !pending(Bank.pay) ) witness recovered: seen(Bank.pay::UncertainCrash) \u0026\u0026 seen(Bank.lookup::Found) \u0026\u0026 is_terminal } Both halves matter. The invariant tells TLC to reject any path that queues another Bank.pay after an uncertain result. The witness demands at least one reachable path that actually recovers a receipt after a crash — because a broken refactor that refuses every payment satisfies every safety invariant effortlessly.\nEarly days, and where the models already broke Five days in, Gamma compiles in milliseconds, runs TLC and Lean in CI, and has been tested across payments, a competing Git publisher, small apps agents wrote from the docs alone, and parts of Pi Durable. We are still nowhere near claiming that a standalone language beats a disciplined TypeScript or Rust library in day-to-day maintenance.\nIn fact, the sharpest results so far are two opposite ways our single-source verification failed once we put it under real experiments:\nChanging the program without changing the model. In a parallel-check payout workflow, changing one argument so our mock compliance service checked 1 while the bank paid 100 passed every test and generated a byte-identical TLA+ model, because our compiler had tracked whether compliance ran while discarding what amount it checked. Changing the model without changing the program. In a five-release pilot where fresh agents maintained the same app in Gamma and TypeScript, extracting a completely harmless one-line helper function broke the generated TLA+ model in all three Gamma runs — and on the fifth release, all three agents working on Gamma quietly bypassed Gamma and wrote the new feature in the TypeScript wrapper instead. Part 2 will walk through those controlled experiments in detail — the 1 vs. 100 attribution study, the five-release maintenance comparison against TypeScript, porting pieces of Pi Durable into Gamma, and the rabbit hole of verifying the verifier itself.\nRight now, Gamma is mostly a research instrument for one stubborn question: when a coding agent tells you it refactored a stateful service without breaking anything, which parts of that claim belong in the type checker, which belong in a model checker or theorem prover, and which must stay completely independent of the compiler so a single bug cannot bless both the code and the check?\nReferences and companion repository Companion repository (miguelbranco80/gamma, pinned at 5840f0e)\nREADME.md · FIRST_15_MINUTES.md · QUICKSTART.md — runnable crash-recovery demo, language guide, and CLI walkthrough. 02-studies/systems-and-languages.md · 02-studies/execution-models.md — comparative map of 13 systems, 5 historical pillars, and 7 control-flow models. 03-designs/gamma-thesis.md · 03-designs/standalone-gamma.md · 03-designs/safe-changes.md — initial thesis, standalone decision, and mid-course reassessment. 04-bench/verification-results.md · 04-bench/safety-attribution.md · 04-bench/agent-maintenance.md — controlled experiments and negative results for Part 2. journal/README.md · ISSUES.md — chronological index of all 191 research notes and known open gaps. Prior posts and primary references\nEarlier posts: Draft: Testing How Far We Can Push Coding Models · Can LLM-Authored Durable Code Compete with Workflow Engines? · Verification-Oriented Systems Engineering with Coding Agents (sloppy-pi-proofs). Marc Brooker, Building Correct Systems Software (30 Nov 2026) and Correct Software II: What Went Wrong (8 Dec 2026). Joe Armstrong, Making reliable distributed systems in the presence of software errors (2003 PhD thesis) · Suvam Mukherjee et al., Reliable State Machines (ECOOP 2019) · Sebastian Burckhardt et al., Durable Functions (OOPSLA 2021). Leslie Lamport, Specifying Systems · A. Jesse Jiryu Davis, Conformance Checking at MongoDB · George Necula, Translation Validation for an Optimizing Compiler (PLDI 2000). Languages and tools: Verus · Aeneas · OxCaml · Koka · Unison · Austral · Idris 2 · Lean 4 · Veil · P Language · ETAS · Nulang. ",
+  "wordCount" : "2681",
+  "inLanguage": "en",
+  "datePublished": "2026-12-15T00:00:00Z",
+  "dateModified": "2026-12-15T00:00:00Z",
+  "author":{
+    "@type": "Person",
+    "name": "Miguel Branco"
+  },
+  "mainEntityOfPage": {
+    "@type": "WebPage",
+    "@id": "https://notes.spacebase.org/posts/gamma-part-1-a-language-for-understanding-what-coding-agents-write/"
+  },
+  "publisher": {
+    "@type": "Organization",
+    "name": "Miguel Branco's Notes",
+    "logo": {
+      "@type": "ImageObject",
+      "url": "https://notes.spacebase.org/favicon.ico"
+    }
+  }
+}
+</script>
+</head>
+
+<body class="" id="top">
+<script>
+    if (localStorage.getItem("pref-theme") === "dark") {
+        document.body.classList.add('dark');
+    } else if (localStorage.getItem("pref-theme") === "light") {
+        document.body.classList.remove('dark');
+    } else if (window.matchMedia('(prefers-color-scheme: dark)').matches) {
+        document.body.classList.add('dark');
+    }
+</script>
+
+<div class="site-banner" aria-hidden="true">
+    <div class="site-banner-frame">
+        <img src="/images/header-banner.jpg" alt="" width="1344" height="438">
+        <canvas class="site-banner-lights" width="1344" height="438"></canvas>
+    </div>
+</div>
+
+<header class="header">
+    <nav class="nav">
+        <div class="logo">
+            <a class="brand-link" href="https://notes.spacebase.org/" accesskey="h" title="Miguel Branco&#39;s Notes (Alt + H)">
+                <img class="brand-avatar" src="https://github.com/miguelbranco80.png?size=160" alt="" width="28" height="28">
+                <span class="brand-text"><span class="brand-name">Miguel Branco</span><span class="brand-suffix">’s Notes</span></span>
+            </a>
+        </div>
+        <ul id="menu">
+            <li>
+                <a href="https://notes.spacebase.org/posts/"
+                   title="Posts">
+                    <span>Posts</span>
+                </a>
+            </li>
+            <li>
+                <a href="https://notes.spacebase.org/about/"
+                   title="About">
+                    <span>About</span>
+                </a>
+            </li>
+            <li>
+                <a href="https://github.com/miguelbranco80" rel="noopener noreferrer"
+                   title="GitHub">
+                    <span>GitHub</span>
+                </a>
+            </li>
+            <li>
+                <a href="https://x.com/miguelbranco80" rel="noopener noreferrer"
+                   title="X">
+                    <span>X</span>
+                </a>
+            </li>
+            <li>
+                <a href="https://notes.spacebase.org/index.xml"
+                   title="RSS">
+                    <span>RSS</span>
+                </a>
+            </li>
+            <li class="menu-theme-item">
+                <button id="theme-toggle" accesskey="t" title="Toggle theme (Alt + T)" aria-label="Toggle theme">
+                    <svg id="moon" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24"
+                        fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                        stroke-linejoin="round">
+                        <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+                    </svg>
+                    <svg id="sun" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24"
+                        fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                        stroke-linejoin="round">
+                        <circle cx="12" cy="12" r="5"></circle>
+                        <line x1="12" y1="1" x2="12" y2="3"></line>
+                        <line x1="12" y1="21" x2="12" y2="23"></line>
+                        <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+                        <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+                        <line x1="1" y1="12" x2="3" y2="12"></line>
+                        <line x1="21" y1="12" x2="23" y2="12"></line>
+                        <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+                        <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+                    </svg>
+                </button>
+            </li>
+        </ul>
+    </nav>
+</header>
+<main class="main">
+
+<article class="post-single">
+  <header class="post-header">
+    
+    <h1 class="post-title entry-hint-parent">
+      Gamma, Part 1: A Language for Understanding What Coding Agents Write
+    </h1>
+    <div class="post-description">
+      Why I started designing an experimental language not for AI agents to write, but for humans to read and verify what agents wrote — the PL research behind Gamma, the design bets we kept and threw out, and what it looks like five days in.
+    </div>
+    <div class="post-meta"><span title='2026-12-15 00:00:00 +0000 UTC'>December 15, 2026</span>&nbsp;·&nbsp;13 min&nbsp;·&nbsp;<a class='meta-author-link' href='/about/'>Miguel Branco</a>
+
+</div>
+  </header> <div class="toc">
+    <details >
+        <summary accesskey="c" title="(Alt + C)">
+            <span class="details">Table of Contents</span>
+        </summary>
+
+        <div class="inner"><ul>
+                <li>
+                    <a href="#five-contracts-mainstream-compilers-cannot-see" aria-label="Five contracts mainstream compilers cannot see">Five contracts mainstream compilers cannot see</a></li>
+                <li>
+                    <a href="#mining-forty-years-of-pl--and-where-the-ideas-collide" aria-label="Mining forty years of PL — and where the ideas collide">Mining forty years of PL — and where the ideas collide</a><ul>
+                        
+                <li>
+                    <a href="#rusts-accidental-gift-to-formal-verification" aria-label="Rust&rsquo;s accidental gift to formal verification">Rust&rsquo;s accidental gift to formal verification</a></li>
+                <li>
+                    <a href="#the-rest-of-the-map" aria-label="The rest of the map">The rest of the map</a></li>
+                <li>
+                    <a href="#four-real-collisions" aria-label="Four real collisions">Four real collisions</a></li></ul>
+                </li>
+                <li>
+                    <a href="#how-we-tested-these-bets-and-what-got-thrown-out" aria-label="How we tested these bets (and what got thrown out)">How we tested these bets (and what got thrown out)</a></li>
+                <li>
+                    <a href="#what-gamma-looks-like-in-code" aria-label="What Gamma looks like in code">What Gamma looks like in code</a></li>
+                <li>
+                    <a href="#early-days-and-where-the-models-already-broke" aria-label="Early days, and where the models already broke">Early days, and where the models already broke</a></li>
+                <li>
+                    <a href="#references-and-companion-repository" aria-label="References and companion repository">References and companion repository</a>
+                </li>
+            </ul>
+        </div>
+    </details>
+</div>
+
+  <div class="post-content"><blockquote>
+<p><strong>AI authorship notice:</strong> This post, along with the studies, compiler, runtime, and experiments in <a href="https://github.com/miguelbranco80/gamma"><code>miguelbranco80/gamma</code></a> (commit <a href="https://github.com/miguelbranco80/gamma/tree/5840f0e"><code>5840f0e</code></a>), was produced with AI coding agents under my direction over five days in December 2026. All examples run locally against simulated services and SQLite databases. Full studies, journal notes, and runnable tests live in <a href="https://github.com/miguelbranco80/gamma#readme">the repository</a>.</p>
+</blockquote>
+<p>Lately everyone seems to be designing a programming language for AI agents. The funny part is that coding agents are perfectly happy with TypeScript, Python, and Rust. <em>We</em> are the ones struggling to keep up.</p>
+<p>When an agent writes or refactors a stateful service, I can ask it to explain what it did. The explanation is usually clear and convincing. Then I ask whether what it just told me is actually true across crashes, retries, timeouts, and next week&rsquo;s rewrite — and suddenly we are in a much longer conversation. <strong>Gamma</strong> (<a href="https://github.com/miguelbranco80/gamma"><code>miguelbranco80/gamma</code></a>, named after the Euler–Mascheroni constant γ) is an early experiment in moving part of that conversation into the compiler, TLA+, and Lean. Not a language for agents to write faster, but a language for <em>us</em> to understand what agents wrote and prove what the hell it actually does.</p>
+<p>Yes, this is already my <a href="/posts/draft-testing-how-far-we-can-push-coding-models/">second programming language this year</a>. Draft was a summer evening toy pushing how far a model could go on a native LLVM compiler. Gamma picks up directly where my <a href="/posts/verification-oriented-systems-engineering-with-coding-agents/">Pi Durable verification post</a> left off: what happens when you stop trying to bolt formal methods onto brownfield TypeScript and instead design the language around verification and crash recovery from the start?</p>
+<p>It is very early days — five days of work, still moving fast, and still an open question whether a standalone language earns its keep over a good library. Because there is too much material for one post, I am splitting it into parts. <strong>Part 1</strong> covers the underlying problem, the programming-language research behind Gamma, the design bets we kept (and threw out), and what the language looks like right now. <strong>Part 2</strong> will walk through the actual experiments — including the places where both the compiler and the formal models fooled us.</p>
+<h2 id="five-contracts-mainstream-compilers-cannot-see">Five contracts mainstream compilers cannot see<a hidden class="anchor" aria-hidden="true" href="#five-contracts-mainstream-compilers-cannot-see">#</a></h2>
+<p>In our <a href="/posts/verification-oriented-systems-engineering-with-coding-agents/">Pi Durable study</a>, every real bug lived at a seam — deferred edits meeting storage rejections, crash-reopen bookkeeping meeting a host <code>wake()</code> call — never inside an isolated algorithm. Proving a pure core in Dafny left the thin async TypeScript wrapper exposed to four out of four planted shell bugs, brownfield TypeScript hit verifier walls immediately, and out-of-band specs rotted.</p>
+<p>When coding agents make producing features cheap, software does not decay because individual functions are hard to write. It decays because <strong>five contracts live only in prose and convention</strong>, invisible to mainstream compilers:</p>
+<ul>
+<li><strong>Aliasing and state invariants:</strong> who can mutate what, and what stays untouched across a transition.</li>
+<li><strong>Effect and failure physics:</strong> what is pure, what commits locally to disk, and what fires a non-recoverable external call that can time out or crash <em>after</em> the remote side acted and <em>before</em> your database recorded the reply.</li>
+<li><strong>Unfinished obligations and liveness:</strong> which child tasks, timers, or in-flight requests <em>must</em> finish or drain before a scope exits, and whether the host knows it must stay awake to recover them.</li>
+<li><strong>Protocol behavior across time and upgrades:</strong> deadlocks, retries, and waking up work paused on Tuesday under <code>v1</code> after deploying <code>v2</code> on Friday.</li>
+<li><strong>Module firewalls and independent intent:</strong> stopping an agent editing one file from forging an approval owned by another, or quietly weakening a check to make CI pass.</li>
+</ul>
+<p>An agent can satisfy strict TypeScript and a green unit-test suite while quietly violating all five.</p>
+<h2 id="mining-forty-years-of-pl--and-where-the-ideas-collide">Mining forty years of PL — and where the ideas collide<a hidden class="anchor" aria-hidden="true" href="#mining-forty-years-of-pl--and-where-the-ideas-collide">#</a></h2>
+<p>Before inventing syntax, we mapped thirteen languages and runtimes (plus older landmarks like Haskell, Pony, Ada/SPARK, CompCert, and Session Types) by <em>which</em> of those five contracts each one enforces — and what still leaks out.</p>
+<h3 id="rusts-accidental-gift-to-formal-verification">Rust&rsquo;s accidental gift to formal verification<a hidden class="anchor" aria-hidden="true" href="#rusts-accidental-gift-to-formal-verification">#</a></h3>
+<p>For forty years, verifying real imperative code (C, Java, TypeScript) ran straight into <strong>heap aliasing</strong>:</p>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-text" data-lang="text"><span style="display:flex;"><span>a.x = 1;
+</span></span><span style="display:flex;"><span>b.x = 2;
+</span></span><span style="display:flex;"><span>// Is a.x still 1?
+</span></span></code></pre></div><p>Without a global heap model and heavy separation logic, a prover cannot answer that question because <code>a</code> and <code>b</code> might point to the same memory. Rust&rsquo;s borrow checker banned aliased mutation (<code>&amp;T</code> shared immutable, or <code>&amp;mut T</code> exclusive mutable) to eliminate memory bugs — and accidentally broke that forty-year verification wall.</p>
+<p>Exclusive <code>&amp;mut</code> references give provers two huge gifts. First, in-place mutation becomes mathematically isomorphic to a pure functional state transition, which is how <a href="https://aeneasverif.github.io/">Aeneas</a> translates mutable Rust into Lean 4 without a heap model. Second, frame conditions (&ldquo;everything else stayed untouched&rdquo;) become free, which makes erased SMT contracts in <a href="https://verus-lang.github.io/verus/guide/">Verus</a> practical on real systems code.</p>
+<p>Where Rust stops short for durable control planes is linearity and effects. Rust&rsquo;s types are <em>affine</em>: they stop you using a resource twice, not <em>forgetting</em> it at zero times — so dropping a <code>Future</code> or child handle at <code>.await</code> compiles cleanly, leaving half-finished work behind. And Rust has no effect system, so any function can still read the wall clock or hit the network behind your back.</p>
+<h3 id="the-rest-of-the-map">The rest of the map<a hidden class="anchor" aria-hidden="true" href="#the-rest-of-the-map">#</a></h3>
+<p>Different smaller traditions each solved one of the remaining pieces:</p>
+<ul>
+<li><strong>Strict linear types (Austral, Idris 2)</strong> enforce exact-once consumption: if starting a child job returns a linear handle, the program will not compile until every branch — including errors, timeouts, and cancellations — explicitly settles or transfers it.</li>
+<li><strong>Module firewalls (OCaml / OxCaml)</strong> use <code>.mli</code> signatures and abstract opaque types so only the validating module can construct an <code>ApprovalToken</code>, blocking any other file from forging one.</li>
+<li><strong>Static algebraic effects (Koka)</strong> put clocks, I/O, and exceptions into the type signature, making pure logic genuinely pure and swapping real I/O for a deterministic fault simulator trivial.</li>
+<li><strong>Fault containment and live upgrades (Erlang/OTP, Unison)</strong> tackle the operational reality static provers tend to ignore: machines die mid-flight, and suspended computations outlive the code version that started them.</li>
+<li><strong>Protocol modeling and proofs (TLA+, P, Reliable State Machines, Lean 4)</strong> sit <em>one layer above</em> types. Types check local structural rules on every save. TLA+ checks global interleavings, deadlocks, and temporal liveness (&ldquo;an interrupted payment eventually resolves&rdquo;) and can validate real runtime traces back against the spec. Microsoft&rsquo;s <a href="https://drops.dagstuhl.de/entities/document/10.4230/LIPIcs.ECOOP.2019.18">Reliable State Machines</a> pairs state transitions with a durable transactional inbox/outbox so crash recovery is handled once at the runtime boundary. Lean proves unbounded arithmetic and path bounds where finite model checking stops.</li>
+</ul>
+<p>Two recent languages — <a href="https://arxiv.org/abs/2607.17780">ETAS</a> (effect-typed agent policies with static action traces) and <a href="https://nulang.org/">Nulang</a> (fusing supervised actors, Pony linear capabilities, algebraic effects, and durable persistence) — are already exploring nearby ground. Reading them early helped clarify what was genuinely open versus already tried.</p>
+<h3 id="four-real-collisions">Four real collisions<a hidden class="anchor" aria-hidden="true" href="#four-real-collisions">#</a></h3>
+<p>A literal kitchen-sink fusion of Erlang, Rust, OCaml, Koka, Austral, TLA+, and Lean collapses under its own weight because their core bets pull against each other:</p>
+<ol>
+<li><strong>Linearity vs. ergonomics.</strong> Making <em>every</em> value strictly linear turns everyday code into ceremony. Keeping ordinary data plain and immutable while making only <em>protocol obligations</em> (<code>ChildHandle</code>, in-flight checks) linear looked like the narrow middle ground worth testing.</li>
+<li><strong>Dependent types vs. human readability.</strong> We actually sketched a dependent-type / Quantitative Type Theory redesign to bind approvals, amounts, and deadlines statically in the types. It produced signatures like <code>retry(1 p: P(Waiting(o, n, wake)), t: Instant, 0 due: wake &lt;= t, 0 fresh: t &lt; o.cutoff) -&gt; Move(...)</code>. Staring at that made the verdict obvious: if a human cannot read it, a language built to understand agent code has already lost.</li>
+<li><strong>Static proofs vs. live <code>v1 → v2</code> upgrades.</strong> Provers excel inside one frozen version of a program; durable services suspend on <code>v1</code> and wake up days later on <code>v2</code> with old timers and in-flight replies still arriving.</li>
+<li><strong>Proved pure core vs. effectful shell and distributed reality.</strong> As Marc Brooker&rsquo;s <a href="https://www.brooker.co.za/blog/2026/12/08/incorrectness.html">Part II post-mortem</a> and our Dafny experiment showed, proving the pure core still leaves timeouts, cancellation, error mapping, and <code>wake()</code> exposed unless you shrink the shell by generating the runner mechanically — and pretending a bank transfer looks like a local function call hides <code>UncertainCrash</code>.</li>
+</ol>
+<h2 id="how-we-tested-these-bets-and-what-got-thrown-out">How we tested these bets (and what got thrown out)<a hidden class="anchor" aria-hidden="true" href="#how-we-tested-these-bets-and-what-got-thrown-out">#</a></h2>
+<p>One thing coding agents genuinely change for PL work is the cost of falsifying bad ideas. Instead of debating designs on paper for months, I used agents as a research lab: keeping a dated journal of dead ends, pitting a cold second agent (Codex) against drafts and compilers built by the first (Gemini) to hunt for flaws with deliberate mutations, and running every language bet against a strict control — idiomatic, exhaustive TypeScript on the <strong>exact same</strong> transactional SQLite runtime. If a disciplined library catches the same bugs at comparable edit cost, the rule is simple: keep the library and drop the language.</p>
+<p>That adversarial loop killed bad assumptions fast — both before code existed (exposing crash windows between SQLite commits and outbound network calls, premature cancellation before child work drained, and retry caps that double-paid after an outage outlived a bank&rsquo;s idempotency window) and after tests were green (catching a linear-type leak hidden inside a pattern match and a TLA+ codegen bug where flipping <code>&gt;=</code> to <code>&lt;</code> produced a byte-identical model).</p>
+<p>Out of that back-and-forth, four concrete architectural decisions settled what Gamma is today:</p>
+<ul>
+<li><strong>Standalone language, not a TypeScript DSL.</strong> We seriously considered wrapping Gamma as an embedded library or macro layer inside TypeScript. The problem is structural: host-language hacks in TypeScript cannot forbid <code>Date.now()</code>, <code>fetch</code>, or dropped obligations cleanly. Gamma stays a small standalone language with typed TypeScript bindings and CI tooling, callable from an existing app or run as the main service.</li>
+<li><strong>Explicit crash physics, atomic outbox, and derived <code>wake()</code>.</strong> Nothing runs continuously inside a Gamma machine. It is passive state paused in SQLite that wakes when an event or external reply arrives, commits the next state and outbound commands in one SQLite transaction, and goes back to sleep. Every external call declares a timeout and forces handling <code>TimedOut</code> and <code>UncertainCrash</code> (unless marked <code>readonly</code>), abandoning live work forces an explicit durable <code>Draining</code> state, and host <code>wake()</code> is derived mechanically from persisted state so it cannot drift from recovery logic.</li>
+<li><strong>State machines <em>and</em> sequential tasks over one core.</strong> We compared explicit statecharts (clean for reactive multiplexers like batching writers and schedulers, verbose for multi-step workflows) against direct-style <code>await</code> (clean for sequential steps, awkward for overlapping events and live upgrades). Gamma supports both — <code>machine</code> for reactive protocols and <code>task</code> with named <code>await ... as Checkpoint</code> states for sequential work — lowering both through one decision representation and runtime.</li>
+<li><strong>Single-source compilation, with the policy kept outside.</strong> One <code>.gamma</code> source compiles into executable TypeScript, a TLA+ model checked by TLC in CI (including validating real SQLite traces back against the model), and targeted Lean 4 obligations for arithmetic and path bounds. Crucially, safety invariants and liveness checks live in a separate owner-controlled policy file so an agent refactoring the implementation cannot silently weaken its own spec.</li>
+</ul>
+<h2 id="what-gamma-looks-like-in-code">What Gamma looks like in code<a hidden class="anchor" aria-hidden="true" href="#what-gamma-looks-like-in-code">#</a></h2>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-text" data-lang="text"><span style="display:flex;"><span>program.gamma (types, pure functions, external calls, machine or task, migrations)
+</span></span><span style="display:flex;"><span>      │
+</span></span><span style="display:flex;"><span>      ├──► gamma check   (types, refinements, linear handles, sealed modules, upgrades)
+</span></span><span style="display:flex;"><span>      ├──► gamma build   ──► typed TypeScript + SQLite outbox runtime &amp; derived wake()
+</span></span><span style="display:flex;"><span>      ├──► gamma tla     ──► TLA+ model + TLC in CI (safety, liveness, trace validation)
+</span></span><span style="display:flex;"><span>      └──► gamma lean    ──► Lean 4 checks (arithmetic &amp; path bounds beyond finite TLC)
+</span></span></code></pre></div><p>Here is the smallest complete runnable example from the repo — a payment worker that dies after a bank debit commits and before saving the receipt:</p>
+<pre tabindex="0"><code class="language-gamma" data-lang="gamma">module Payout
+version 1
+
+type Cents = Int where self &gt; 0
+
+external Bank {
+  send pay(id: String, cents: Cents,
+           timeout: Duration)
+    -&gt; Posted(String) | TimedOut | UncertainCrash
+  send readonly lookup(id: String,
+                       timeout: Duration)
+    -&gt; Found(String) | Missing | TimedOut
+}
+
+states v1 {
+  Paying
+  Checking
+  terminal Paid(String)
+  terminal NeedsReview
+}
+
+machine Payout(id: String, cents: Cents)
+uses Bank {
+  init() =&gt; {
+    send Bank.pay(id, cents, timeout: 5s)
+    enter Paying
+  }
+
+  state Paying {
+    on Bank.pay::Posted(receipt) =&gt; {
+      enter Paid(receipt)
+    }
+    on Bank.pay::{TimedOut | UncertainCrash} =&gt; {
+      send Bank.lookup(id, timeout: 5s)
+      enter Checking
+    }
+  }
+
+  state Checking {
+    on Bank.lookup::Found(receipt) =&gt; {
+      enter Paid(receipt)
+    }
+    on Bank.lookup::{Missing | TimedOut} =&gt; {
+      enter NeedsReview
+    }
+  }
+}
+</code></pre><p>Edit <code>Paying</code> so <code>UncertainCrash</code> blindly sends <code>Bank.pay</code> again instead of calling <code>Bank.lookup</code>, and the program still type-checks. A test that checks only whether the workflow finishes in <code>Paid</code> passes both versions — except one debits $42 and the other debits $84.</p>
+<p>To catch that before it ships, the owner keeps a short policy separate from the implementation:</p>
+<pre tabindex="0"><code class="language-gamma" data-lang="gamma">contract {
+  invariant no_blind_retry:
+    always (
+      (seen(Bank.pay::UncertainCrash)
+       || seen(Bank.pay::TimedOut))
+      ==&gt; !pending(Bank.pay)
+    )
+
+  witness recovered:
+    seen(Bank.pay::UncertainCrash)
+    &amp;&amp; seen(Bank.lookup::Found)
+    &amp;&amp; is_terminal
+}
+</code></pre><p>Both halves matter. The <code>invariant</code> tells TLC to reject any path that queues another <code>Bank.pay</code> after an uncertain result. The <code>witness</code> demands at least one reachable path that actually recovers a receipt after a crash — because a broken refactor that refuses every payment satisfies every safety invariant effortlessly.</p>
+<h2 id="early-days-and-where-the-models-already-broke">Early days, and where the models already broke<a hidden class="anchor" aria-hidden="true" href="#early-days-and-where-the-models-already-broke">#</a></h2>
+<p>Five days in, Gamma compiles in milliseconds, runs TLC and Lean in CI, and has been tested across payments, a competing Git publisher, small apps agents wrote from the docs alone, and parts of Pi Durable. We are still nowhere near claiming that a standalone language beats a disciplined TypeScript or Rust library in day-to-day maintenance.</p>
+<p>In fact, the sharpest results so far are two opposite ways our single-source verification failed once we put it under real experiments:</p>
+<ul>
+<li><strong>Changing the program without changing the model.</strong> In a parallel-check payout workflow, changing one argument so our mock compliance service checked <code>1</code> while the bank paid <code>100</code> passed every test and generated a <strong>byte-identical TLA+ model</strong>, because our compiler had tracked <em>whether</em> compliance ran while discarding <em>what amount</em> it checked.</li>
+<li><strong>Changing the model without changing the program.</strong> In a five-release pilot where fresh agents maintained the same app in Gamma and TypeScript, extracting a completely harmless one-line helper function broke the generated TLA+ model in all three Gamma runs — and on the fifth release, all three agents working on Gamma quietly bypassed Gamma and wrote the new feature in the TypeScript wrapper instead.</li>
+</ul>
+<p><strong>Part 2</strong> will walk through those controlled experiments in detail — the <code>1 vs. 100</code> attribution study, the five-release maintenance comparison against TypeScript, porting pieces of Pi Durable into Gamma, and the rabbit hole of verifying the verifier itself.</p>
+<p>Right now, Gamma is mostly a research instrument for one stubborn question: when a coding agent tells you it refactored a stateful service without breaking anything, which parts of that claim belong in the type checker, which belong in a model checker or theorem prover, and which <em>must</em> stay completely independent of the compiler so a single bug cannot bless both the code and the check?</p>
+<hr>
+<h2 id="references-and-companion-repository">References and companion repository<a hidden class="anchor" aria-hidden="true" href="#references-and-companion-repository">#</a></h2>
+<p><strong>Companion repository (<code>miguelbranco80/gamma</code>, pinned at <a href="https://github.com/miguelbranco80/gamma/tree/5840f0e"><code>5840f0e</code></a>)</strong></p>
+<ul>
+<li><a href="https://github.com/miguelbranco80/gamma/blob/5840f0e/README.md">README.md</a> · <a href="https://github.com/miguelbranco80/gamma/blob/5840f0e/FIRST_15_MINUTES.md">FIRST_15_MINUTES.md</a> · <a href="https://github.com/miguelbranco80/gamma/blob/5840f0e/QUICKSTART.md">QUICKSTART.md</a> — runnable crash-recovery demo, language guide, and CLI walkthrough.</li>
+<li><a href="https://github.com/miguelbranco80/gamma/blob/5840f0e/02-studies/systems-and-languages.md">02-studies/systems-and-languages.md</a> · <a href="https://github.com/miguelbranco80/gamma/blob/5840f0e/02-studies/execution-models.md">02-studies/execution-models.md</a> — comparative map of 13 systems, 5 historical pillars, and 7 control-flow models.</li>
+<li><a href="https://github.com/miguelbranco80/gamma/blob/5840f0e/03-designs/gamma-thesis.md">03-designs/gamma-thesis.md</a> · <a href="https://github.com/miguelbranco80/gamma/blob/5840f0e/03-designs/standalone-gamma.md">03-designs/standalone-gamma.md</a> · <a href="https://github.com/miguelbranco80/gamma/blob/5840f0e/03-designs/safe-changes.md">03-designs/safe-changes.md</a> — initial thesis, standalone decision, and mid-course reassessment.</li>
+<li><a href="https://github.com/miguelbranco80/gamma/blob/5840f0e/04-bench/verification-results.md">04-bench/verification-results.md</a> · <a href="https://github.com/miguelbranco80/gamma/blob/5840f0e/04-bench/safety-attribution.md">04-bench/safety-attribution.md</a> · <a href="https://github.com/miguelbranco80/gamma/blob/5840f0e/04-bench/agent-maintenance.md">04-bench/agent-maintenance.md</a> — controlled experiments and negative results for Part 2.</li>
+<li><a href="https://github.com/miguelbranco80/gamma/blob/5840f0e/journal/README.md">journal/README.md</a> · <a href="https://github.com/miguelbranco80/gamma/blob/5840f0e/ISSUES.md">ISSUES.md</a> — chronological index of all 191 research notes and known open gaps.</li>
+</ul>
+<p><strong>Prior posts and primary references</strong></p>
+<ul>
+<li>Earlier posts: <a href="/posts/draft-testing-how-far-we-can-push-coding-models/">Draft: Testing How Far We Can Push Coding Models</a> · <a href="/posts/can-llm-authored-durable-code-compete-with-workflow-engines/">Can LLM-Authored Durable Code Compete with Workflow Engines?</a> · <a href="/posts/verification-oriented-systems-engineering-with-coding-agents/">Verification-Oriented Systems Engineering with Coding Agents</a> (<a href="https://github.com/miguelbranco80/sloppy-pi-proofs"><code>sloppy-pi-proofs</code></a>).</li>
+<li>Marc Brooker, <a href="https://www.brooker.co.za/blog/2026/11/30/correctness.html"><em>Building Correct Systems Software</em></a> (30 Nov 2026) and <a href="https://www.brooker.co.za/blog/2026/12/08/incorrectness.html"><em>Correct Software II: What Went Wrong</em></a> (8 Dec 2026).</li>
+<li>Joe Armstrong, <a href="https://erlang.org/download/armstrong_thesis_2003.pdf"><em>Making reliable distributed systems in the presence of software errors</em></a> (2003 PhD thesis) · Suvam Mukherjee et al., <a href="https://drops.dagstuhl.de/entities/document/10.4230/LIPIcs.ECOOP.2019.18"><em>Reliable State Machines</em></a> (ECOOP 2019) · Sebastian Burckhardt et al., <a href="https://www.microsoft.com/en-us/research/publication/durable-functions-semantics-for-stateful-serverless/"><em>Durable Functions</em></a> (OOPSLA 2021).</li>
+<li>Leslie Lamport, <a href="https://lamport.azurewebsites.net/tla/book.html"><em>Specifying Systems</em></a> · A. Jesse Jiryu Davis, <a href="https://www.mongodb.com/company/blog/engineering/conformance-checking-at-mongodb-testing-our-code-matches-our-tla-specs"><em>Conformance Checking at MongoDB</em></a> · George Necula, <a href="https://people.eecs.berkeley.edu/~necula/Papers/tv_pldi00.pdf"><em>Translation Validation for an Optimizing Compiler</em></a> (PLDI 2000).</li>
+<li>Languages and tools: <a href="https://verus-lang.github.io/verus/guide/">Verus</a> · <a href="https://aeneasverif.github.io/">Aeneas</a> · <a href="https://oxcaml.org/">OxCaml</a> · <a href="https://koka-lang.github.io/">Koka</a> · <a href="https://www.unison-lang.org/docs/at-a-glance/">Unison</a> · <a href="https://austral-lang.org/spec/spec.html">Austral</a> · <a href="https://www.idris-lang.org/">Idris 2</a> · <a href="https://lean-lang.org/theorem_proving_in_lean4/">Lean 4</a> · <a href="https://veil.dev/">Veil</a> · <a href="https://p-org.github.io/P/">P Language</a> · <a href="https://arxiv.org/abs/2607.17780">ETAS</a> · <a href="https://nulang.org/">Nulang</a>.</li>
+</ul>
+
+
+  </div>
+
+  <footer class="post-footer">
+    <aside class="author-card" aria-label="About the author">
+      <img class="author-card-avatar" src="https://github.com/miguelbranco80.png?size=160" alt="Miguel Branco" width="48" height="48" loading="lazy">
+      <div class="author-card-body">
+        <p class="author-card-name">Written by <a href="/about/">Miguel Branco</a></p>
+        <p class="author-card-bio">Systems engineer and co-founder of RAW Labs in Geneva. Previously database systems at EPFL and distributed data management at CERN.</p>
+        <p class="author-card-links">
+          <a href="https://github.com/miguelbranco80" rel="noopener noreferrer">GitHub</a>
+          <span>·</span>
+          <a href="https://x.com/miguelbranco80" rel="noopener noreferrer">X</a>
+          <span>·</span>
+          <a href="https://linkedin.com/in/miguelbranco80" rel="noopener noreferrer">LinkedIn</a>
+          <span>·</span>
+          <a href="/about/">About</a>
+          <span>·</span>
+          <a href="/index.xml">RSS</a>
+        </p>
+      </div>
+    </aside>
+<nav class="paginav">
+  <a class="next" href="https://notes.spacebase.org/posts/verification-oriented-systems-engineering-with-coding-agents/">
+    <span class="title">Next »</span>
+    <br>
+    <span>Verification-Oriented Systems Engineering with Coding Agents</span>
+  </a>
+</nav>
+
+  </footer>
+</article>
+    </main>
+    
+<footer class="footer">
+    <span>&copy; 2026 <a href="/about/">Miguel Branco</a></span>
+    <span> · </span>
+    <a href="https://github.com/miguelbranco80" rel="noopener noreferrer">GitHub</a>
+    <span> · </span>
+    <a href="https://x.com/miguelbranco80" rel="noopener noreferrer">X</a>
+    <span> · </span>
+    <a href="https://linkedin.com/in/miguelbranco80" rel="noopener noreferrer">LinkedIn</a>
+    <span> · </span>
+    <a href="/index.xml">RSS</a>
+</footer>
+<a href="#top" aria-label="go to top" title="Go to Top (Alt + G)" class="top-link" id="top-link" accesskey="g">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 12 6" fill="currentColor">
+        <path d="M12 6H0l6-6z" />
+    </svg>
+</a>
+<script defer crossorigin="anonymous" src="/js/porto-night.min.5be4038e613f790534d1684de330fa7de03e156f79a7f194f7b52e41c07ec5b9.js" integrity="sha256-W&#43;QDjmE/eQU00WhN4zD6feA&#43;FW95p/GU97UuQcB&#43;xbk="></script>
+
+
+<script>
+    let menu = document.getElementById('menu')
+    if (menu) {
+        menu.scrollLeft = localStorage.getItem("menu-scroll-position");
+        menu.onscroll = function () {
+            localStorage.setItem("menu-scroll-position", menu.scrollLeft);
+        }
+    }
+
+    document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+        anchor.addEventListener("click", function (e) {
+            e.preventDefault();
+            var id = this.getAttribute("href").substr(1);
+            if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+                document.querySelector(`[id='${decodeURIComponent(id)}']`).scrollIntoView({
+                    behavior: "smooth"
+                });
+            } else {
+                document.querySelector(`[id='${decodeURIComponent(id)}']`).scrollIntoView();
+            }
+            if (id === "top") {
+                history.replaceState(null, null, " ");
+            } else {
+                history.pushState(null, null, `#${id}`);
+            }
+        });
+    });
+</script>
+<script>
+    var mybutton = document.getElementById("top-link");
+    window.onscroll = function () {
+        if (document.body.scrollTop > 800 || document.documentElement.scrollTop > 800) {
+            mybutton.style.visibility = "visible";
+            mybutton.style.opacity = "1";
+        } else {
+            mybutton.style.visibility = "hidden";
+            mybutton.style.opacity = "0";
+        }
+    };
+</script>
+<script>
+    document.getElementById("theme-toggle").addEventListener("click", () => {
+        if (document.body.className.includes("dark")) {
+            document.body.classList.remove('dark');
+            localStorage.setItem("pref-theme", 'light');
+        } else {
+            document.body.classList.add('dark');
+            localStorage.setItem("pref-theme", 'dark');
+        }
+    })
+</script>
+<script>
+    document.querySelectorAll('pre > code').forEach((codeblock) => {
+        const container = codeblock.parentNode.parentNode;
+        const copybutton = document.createElement('button');
+        copybutton.classList.add('copy-code');
+        copybutton.innerHTML = 'copy';
+        function copyingDone() {
+            copybutton.innerHTML = 'copied!';
+            setTimeout(() => { copybutton.innerHTML = 'copy'; }, 2000);
+        }
+        copybutton.addEventListener('click', () => {
+            if ('clipboard' in navigator) {
+                navigator.clipboard.writeText(codeblock.textContent);
+                copyingDone();
+            }
+        });
+        if (container.classList.contains("highlight")) {
+            container.appendChild(copybutton);
+        } else {
+            codeblock.parentNode.appendChild(copybutton);
+        }
+    });
+</script>
+</body>
+
+</html>
