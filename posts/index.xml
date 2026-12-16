@@ -6,8 +6,15 @@
     <description>Recent content in Posts on Miguel Branco&#39;s Notes</description>
     <generator>Hugo -- 0.172.3</generator>
     <language>en-us</language>
-    <lastBuildDate>Tue, 15 Dec 2026 00:00:00 +0000</lastBuildDate>
+    <lastBuildDate>Wed, 16 Dec 2026 00:00:00 +0000</lastBuildDate>
     <atom:link href="https://notes.spacebase.org/posts/index.xml" rel="self" type="application/rss+xml" />
+    <item>
+      <title>AI Agents Belong on Verifiable Problems</title>
+      <link>https://notes.spacebase.org/posts/ai-agents-belong-on-verifiable-problems/</link>
+      <pubDate>Wed, 16 Dec 2026 00:00:00 +0000</pubDate>
+      <guid>https://notes.spacebase.org/posts/ai-agents-belong-on-verifiable-problems/</guid>
+      <description>Why commercial AI agent deployments disappoint on subjective corporate scaffolding—and why agents should be pointed at hard scientific and engineering problems where reality acts as the verifier.</description>
+    </item>
     <item>
       <title>Gamma, Part 1: A Language for Understanding What Coding Agents Write</title>
       <link>https://notes.spacebase.org/posts/gamma-part-1-a-language-for-understanding-what-coding-agents-write/</link>
