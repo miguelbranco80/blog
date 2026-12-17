@@ -499,6 +499,12 @@ button#theme-toggle:hover {
     margin-bottom: 0;
 }
 
+/* Responsive video embeds (e.g. Hugo youtube shortcode) */
+.post-content div:has(> iframe) {
+    margin: 24px 0 28px;
+    border-radius: var(--radius);
+}
+
 .post-content ul,
 .post-content ol {
     padding-inline-start: 24px;
