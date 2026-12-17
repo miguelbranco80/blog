@@ -2,13 +2,16 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
   xmlns:xhtml="http://www.w3.org/1999/xhtml">
   <url>
-    <loc>https://notes.spacebase.org/posts/ai-agents-belong-on-verifiable-problems/</loc>
-    <lastmod>2026-12-16T00:00:00+00:00</lastmod>
-  </url><url>
     <loc>https://notes.spacebase.org/</loc>
-    <lastmod>2026-12-16T00:00:00+00:00</lastmod>
+    <lastmod>2026-12-17T00:00:00+00:00</lastmod>
   </url><url>
     <loc>https://notes.spacebase.org/posts/</loc>
+    <lastmod>2026-12-17T00:00:00+00:00</lastmod>
+  </url><url>
+    <loc>https://notes.spacebase.org/posts/what-will-2027-be-like/</loc>
+    <lastmod>2026-12-17T00:00:00+00:00</lastmod>
+  </url><url>
+    <loc>https://notes.spacebase.org/posts/ai-agents-belong-on-verifiable-problems/</loc>
     <lastmod>2026-12-16T00:00:00+00:00</lastmod>
   </url><url>
     <loc>https://notes.spacebase.org/posts/gamma-part-1-a-language-for-understanding-what-coding-agents-write/</loc>
