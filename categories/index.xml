@@ -4,6 +4,11 @@
     <title>Categories on Miguel Branco&#39;s Notes</title>
     <link>https://notes.spacebase.org/categories/</link>
     <description>Recent content in Categories on Miguel Branco&#39;s Notes</description>
+    <image>
+      <title>Miguel Branco&#39;s Notes</title>
+      <url>https://notes.spacebase.org/images/og-image.png</url>
+      <link>https://notes.spacebase.org/images/og-image.png</link>
+    </image>
     <generator>Hugo -- 0.172.3</generator>
     <language>en-us</language>
     <atom:link href="https://notes.spacebase.org/categories/index.xml" rel="self" type="application/rss+xml" />
