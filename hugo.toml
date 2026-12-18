@@ -6,7 +6,7 @@ theme = "PaperMod"
 [params]
   author = "Miguel Branco"
   description = "Notes on systems, data, and AI by Miguel Branco — systems engineer and co-founder of RAW Labs in Geneva."
-  images = ["images/og-image.png"]
+  images = ["images/og-porto.png"]
   authorBio = "Systems engineer and co-founder of RAW Labs in Geneva. Previously database systems at EPFL and distributed data management at CERN."
   authorAvatar = "https://github.com/miguelbranco80.png?size=160"
   showReadingTime = true
