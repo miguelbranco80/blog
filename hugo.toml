@@ -5,6 +5,8 @@ theme = "PaperMod"
 
 [params]
   author = "Miguel Branco"
+  description = "Notes on systems, data, and AI by Miguel Branco — systems engineer and co-founder of RAW Labs in Geneva."
+  images = ["images/og-image.png"]
   authorBio = "Systems engineer and co-founder of RAW Labs in Geneva. Previously database systems at EPFL and distributed data management at CERN."
   authorAvatar = "https://github.com/miguelbranco80.png?size=160"
   showReadingTime = true
@@ -27,6 +29,9 @@ theme = "PaperMod"
   Content = """
   A quiet notebook by [Miguel Branco](/about/) — systems engineer and co-founder of [RAW Labs](https://www.raw-labs.com) in Geneva, previously EPFL and CERN.
   """
+
+[params.social]
+  twitter = "miguelbranco80"
 
 [menu]
   [[menu.main]]
